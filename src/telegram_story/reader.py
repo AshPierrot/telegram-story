@@ -292,6 +292,7 @@ def _media(d: dict[str, Any]) -> Media | None:
         emoji=_str(d.get("sticker_emoji")),
         width=_int(d.get("width")),
         height=_int(d.get("height")),
+        thumbnail=_file_ref(d["thumbnail"])[0] if "thumbnail" in d else None,
     )
 
 

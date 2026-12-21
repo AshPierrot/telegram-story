@@ -57,8 +57,8 @@
    "from_id": "user200000001",
    "photo": "photos/photo_1@01-09-2016_05-20-00.jpg",
    "photo_file_size": 48213,
-   "width": 1280,
-   "height": 960,
+   "width": 480,
+   "height": 360,
    "text": "look at this view",
    "text_entities": [
     {

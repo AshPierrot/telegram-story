@@ -9,8 +9,13 @@ from telegram_story.reader import ExportReader
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 
 
-def files(root: Path) -> dict[str, bytes]:
-    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+def files(root: Path) -> dict[str, bytes | None]:
+    """Every file under root. Text files with their content; media by name only, because
+    compressed images can differ between zlib versions."""
+    return {
+        str(p.relative_to(root)): p.read_bytes() if p.suffix in (".json", ".toml") else None
+        for p in sorted(root.rglob("*")) if p.is_file() and "book" not in p.relative_to(root).parts
+    }
 
 
 def test_committed_fixtures_match_the_generator(tmp_path):

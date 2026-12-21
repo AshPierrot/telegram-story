@@ -3,8 +3,8 @@
 Turn one Telegram chat into a book, with what was happening in your other chats at the same
 moments.
 
-> **Status: in development.** You can already export your data, check it, and preview how
-> your main chat splits into chapters. The book itself is being built next.
+> **Status: in development.** You can already turn your exports into the book. Saving the
+> whole book as one PDF comes next.
 
 ## The idea
 
@@ -23,6 +23,8 @@ private chats:
 ```
 
 Here a reply took 15 minutes, and the book shows what happened during those 15 minutes.
+
+![A chapter of the book, made from the fake export in this repo](docs/book-chapter.png)
 
 ## Privacy and safety
 
@@ -178,9 +180,23 @@ September 2016
 Like `inspect`, it prints dates and counts only, with no names, IDs or message text. To try it
 on the fake data: `uv run telegram-story outline --settings fixtures/story.toml`.
 
-## 4. Build the book (coming next)
+## 4. Build the book
 
-This part isn't built yet. Every number below will be a setting.
+In `story.toml`, under `[book]`, give your book a title and choose what it calls the other
+person and you. Then run:
+
+```
+uv run telegram-story book
+```
+
+The book is written to `output/book` (the `out` setting). Open `index.html` in it with your
+browser. It works straight from your disk: no internet, no server. The main chat's media is
+linked from your export without taking extra disk space where your system allows it.
+
+To try it on the fake data: `uv run telegram-story book --settings fixtures/story.toml`, then
+open `fixtures/book/index.html`.
+
+What's in it:
 
 - **Chapters follow the conversation, not the calendar.** A new chapter starts when the main chat
   goes quiet for **more than 5 hours**, so a talk that runs past midnight stays in one piece. If
@@ -192,13 +208,19 @@ This part isn't built yet. Every number below will be a setting.
 - **Side messages are margin notes.** Messages from your other private chats that were sent
   during a chapter appear next to the main chat's messages, at the moment they happened. Long
   "meanwhile" stretches fold up. On a phone or in a PDF, they move under the message instead.
+  The "Hide side chats" button turns them off when you want only the main chat.
 - **One time zone.** All times are shown in the zone you choose, calculated from Telegram's
   exact UTC timestamps.
 - **Media.** The main chat's photos and stickers are shown, and its voice and round video
   messages can be played. Side chats come from the text-only export, so their media appears as
   a short note, like "📷 Photo" or "🎤 Voice message, 0:42".
-- **Made for reading:** book typography, a contents page, and one page per chapter. It can be
-  saved as a PDF.
+- **Made for reading:** book typography, a contents page with every chapter, one page per
+  chapter, a dark mode that follows your system, and the ← → keys to turn pages.
+
+## 5. Save as PDF (coming next)
+
+Any chapter can already be printed or saved as a PDF from your browser. A single PDF of the
+whole book comes next.
 
 ## Limitations
 
@@ -221,6 +243,9 @@ messages or a generated book. Use fake data.
 Idea and design by [Ash (@AshPierrot)](https://github.com/AshPierrot). Docs and code are written
 together with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding assistant.
 Claude works only on fake data and never sees real messages.
+
+The book is set in [Literata](https://github.com/googlefonts/literata) by TypeTogether, under
+the SIL Open Font License.
 
 ## License
 
