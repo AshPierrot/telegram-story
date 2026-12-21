@@ -1,0 +1,25 @@
+# Telegram Story settings.
+# Copy this file to story.toml and fill in your own values. story.toml stays out of git.
+# Paths can be absolute or relative to this file.
+
+[exports]
+# Export 1: all chats, text only (Settings → Advanced → Export Telegram data).
+full = "exports/DataExport_2026-12-21"
+# Export 2: your main chat, with media (open the chat → ⋮ → Export chat history).
+main = "exports/ChatExport_2026-12-21"
+
+[time]
+# The time zone the book shows times in. Use a name like "Europe/London" or "Asia/Tashkent".
+zone = "Asia/Tashkent"
+
+[chapters]
+# A silence in the main chat longer than this many hours starts a new chapter.
+gap_hours = 5
+# When a chapter starts on the same calendar day as the previous one ended, it opens with
+# this many messages from before the break. 0 turns it off.
+recap_messages = 2
+
+[side_messages]
+# Messages from your other private chats are included when they were sent during a chapter,
+# or up to this many minutes before its first message or after its last one.
+margin_minutes = 30

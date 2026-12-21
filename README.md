@@ -3,8 +3,8 @@
 Turn one Telegram chat into a book, with what was happening in your other chats at the same
 moments.
 
-> **Status: in development.** You can already export your data and check it with the tool.
-> The book itself is being built next.
+> **Status: in development.** You can already export your data, check it, and preview how
+> your main chat splits into chapters. The book itself is being built next.
 
 ## The idea
 
@@ -137,7 +137,48 @@ Want to try it without your own data first? The repo includes a small fake expor
 uv run telegram-story inspect fixtures/full_export fixtures/main_export
 ```
 
-## 3. Build the book (coming next)
+## 3. Preview the chapters
+
+Copy the example settings file and open the copy in any text editor:
+
+```
+cp story.example.toml story.toml
+```
+
+Fill in the paths to your two export folders and your time zone. The other settings (when a
+new chapter starts, the recap, and how far around a chapter side messages are collected) have
+sensible defaults and are explained in the file. `story.toml` is yours: git ignores it.
+
+Then run:
+
+```
+uv run telegram-story outline
+```
+
+It splits your main chat into chapters and lists when each one happened and how big it is.
+It also shows how many chapters other settings would give, so you can pick the one that fits
+how you talk:
+
+```
+Main chat       32 messages, Thu 1 Sep 2016 – Wed 7 Sep 2016
+Chapters        4 on 4 different days · 1 opens with a recap
+  messages      median 6 · largest 17 · 0 with a single message
+  length        median 6 h 25 min · longest 19 h 00 min
+Side messages   14 placed, from 4 of 5 private chats
+
+Chapters with other gap settings:
+  2 h → 11 · 3 h → 10 · 4 h → 7 · 5 h → 4 (now) · 6 h → 4 · 8 h → 3 · 12 h → 2 · 24 h → 2
+
+September 2016
+      #  starts        ends                length   msgs   you  them  side chats recap  silence before
+      1  Thu  1, 09:00 Fri  2, 04:00  19 h 00 min     17     8     8    10     3
+      2  Fri  2, 11:10 Fri  2, 23:00  11 h 50 min      7     3     4     2     1     2  7 h 10 min
+```
+
+Like `inspect`, it prints dates and counts only, with no names, IDs or message text. To try it
+on the fake data: `uv run telegram-story outline --settings fixtures/story.toml`.
+
+## 4. Build the book (coming next)
 
 This part isn't built yet. Every number below will be a setting.
 

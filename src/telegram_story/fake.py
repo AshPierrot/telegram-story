@@ -65,7 +65,10 @@ CHATS: dict[str, tuple[int, str, str | None]] = {
     "saved": (ME.id, "saved_messages", None),
 }
 
-# The scripted story: (local time, chat, sender, text, extras).
+# The scripted story: (local time, chat, sender, text, extras). With a 5-hour gap it makes
+# four chapters: Thu 09:00 → Fri 04:00 (past midnight), Fri 11:10 → 23:00 (same calendar day as
+# the break: opens with a recap), Sat 09:00 → 10:00 (no recap: the break crossed midnight),
+# and Wed 20:00 → 20:30 after four days of silence.
 # Extras: label (for replies), reply (label), photo, voice (s), round (s), sticker (emoji),
 # call (s), edited (local time), forwarded (name), bold (text list).
 STORY: list[tuple[str, str, Person, str, dict[str, Any]]] = [
@@ -101,6 +104,7 @@ STORY: list[tuple[str, str, Person, str, dict[str, Any]]] = [
     ("2016-09-02 11:45", "main", ME, "", {"sticker": "😂"}),
     ("2016-09-02 12:00", "main", MAIN, "see you tonight?", {}),
     ("2016-09-02 16:30", "main", ME, "yes, 8pm", {}),
+    ("2016-09-02 19:50", "main", ME, "on my way", {}),
     ("2016-09-02 23:00", "main", MAIN, "good night", {}),
     # Saturday 3 September, 10 h later across midnight: new chapter, no recap
     ("2016-09-03 09:00", "main", ME, "morning", {}),
@@ -133,7 +137,7 @@ class _Msg:
 
 
 def make_fake_exports(out_dir: Path, filler: int = 0, seed: int = 2016) -> None:
-    """Write ``full_export/`` and ``main_export/`` under ``out_dir``.
+    """Write ``full_export/``, ``main_export/`` and a ``story.toml`` for them under ``out_dir``.
 
     ``filler`` adds that many random messages across extra chats and years, to test speed
     and memory on a large export. The default (0) makes the small fixture set.
@@ -183,6 +187,29 @@ def make_fake_exports(out_dir: Path, filler: int = 0, seed: int = 2016) -> None:
     main = out_dir / "main_export"
     main.mkdir(parents=True, exist_ok=True)
     _write_json(main / "result.json", _chat_json("main", chats["main"], by_chat["main"], labels, main))
+
+    # Settings pointing at both, so the fake can be tried right away.
+    (out_dir / "story.toml").write_text(FAKE_SETTINGS, encoding="utf-8")
+
+
+FAKE_SETTINGS = """\
+# Settings for the fake exports, so the tool can be tried without real data:
+#   uv run telegram-story outline --settings <this folder>/story.toml
+
+[exports]
+full = "full_export"
+main = "main_export"
+
+[time]
+zone = "Asia/Tashkent"  # the fake story is written in UTC+5
+
+[chapters]
+gap_hours = 5
+recap_messages = 2
+
+[side_messages]
+margin_minutes = 30
+"""
 
 
 def _ts(local: str) -> int:

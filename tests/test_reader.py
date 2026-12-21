@@ -50,7 +50,7 @@ def test_full_export_chats():
     assert chats[fake.GHOST.id].name is None
     assert chats[fake.ALEX.id].name == "Alex"
     assert chats[fake.ME.id].type == "saved_messages" and chats[fake.ME.id].name is None
-    assert sum(len(m) for m in messages.values()) == 111
+    assert sum(len(m) for m in messages.values()) == 112
 
 
 def test_times_come_from_unixtime_not_the_readable_date():

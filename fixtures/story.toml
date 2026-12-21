@@ -1,0 +1,16 @@
+# Settings for the fake exports, so the tool can be tried without real data:
+#   uv run telegram-story outline --settings <this folder>/story.toml
+
+[exports]
+full = "full_export"
+main = "main_export"
+
+[time]
+zone = "Asia/Tashkent"  # the fake story is written in UTC+5
+
+[chapters]
+gap_hours = 5
+recap_messages = 2
+
+[side_messages]
+margin_minutes = 15

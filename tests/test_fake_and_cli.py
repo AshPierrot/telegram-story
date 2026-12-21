@@ -23,7 +23,7 @@ def test_filler_scales_up(tmp_path):
     fake.make_fake_exports(tmp_path, filler=20_000)
     reader = ExportReader(tmp_path / "full_export")
     n = sum(1 for item in reader.items() if not isinstance(item, Chat))
-    assert n == 111 + 20_000
+    assert n == 112 + 20_000
     assert reader.problems == {} and reader.unknown_keys == {}
 
 
@@ -31,7 +31,7 @@ def test_inspect_prints_counts_but_no_content(capsys):
     code = main(["inspect", str(FIXTURES / "full_export"), str(FIXTURES / "main_export")])
     out = capsys.readouterr().out
     assert code == 0
-    assert "31 of 31 match" in out
+    assert "32 of 32 match" in out
     assert "account info:      found" in out
     # Nothing that identifies a person or says what was written.
     secrets = ["Sam", "Fake", "Alex", "Jordan", "Taylor", "Robin", "Old Friends", "Weather",

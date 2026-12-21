@@ -6,6 +6,7 @@ output/
 
 # Personal settings (main chat ID, names, time zone). A story.example.toml can be tracked.
 story.toml
+!fixtures/story.toml
 
 # Claude Code personal settings
 .claude/settings.local.json

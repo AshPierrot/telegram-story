@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-import time
 from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass, field
@@ -13,6 +12,8 @@ from pathlib import Path
 
 from .model import Chat
 from .reader import FULL, SINGLE_CHAT, ExportFormatError, ExportReader
+from .settings import SettingsError
+from .story import StoryError
 
 INSPECT_HEADER = """\
 telegram-story inspect: counts and field names only. No names, IDs or message text,
@@ -46,7 +47,6 @@ def summarize(reader: ExportReader, track: Collection[int] = ()) -> Summary:
     s = Summary(reader)
     if reader.kind == FULL:
         s.has_owner = reader.owner_id() is not None
-    progress = _Progress(reader)
     current: Chat | None = None
     for item in reader.items():
         if isinstance(item, Chat):
@@ -75,14 +75,11 @@ def summarize(reader: ExportReader, track: Collection[int] = ()) -> Summary:
                 s.skipped[msg.media.skipped] += 1
         if current is not None and current.id in s.tracked:
             s.tracked[current.id][msg.id] = msg.ts
-        if s.messages % 5000 == 0:
-            progress.tick()
-    progress.done()
     return s
 
 
 def cmd_inspect(paths: list[str]) -> int:
-    readers = [ExportReader(p) for p in paths]
+    readers = [ExportReader(p, progress=True) for p in paths]
     print(INSPECT_HEADER)
 
     # Read single-chat exports first (they're small) so the full export can be checked
@@ -178,31 +175,22 @@ def _size(n: int) -> str:
     return f"{n} bytes"
 
 
-class _Progress:
-    """A one-line progress display on stderr, only when it's a terminal."""
+def cmd_outline(settings_path: str) -> int:
+    from .outline import render_outline
+    from .settings import load_settings
+    from .story import build_story
 
-    def __init__(self, reader: ExportReader) -> None:
-        self.reader = reader
-        self.on = sys.stderr.isatty() and reader.size > 20 * 1024 * 1024
-        self.last = 0.0
-
-    def tick(self) -> None:
-        if not self.on or time.monotonic() - self.last < 0.5:
-            return
-        self.last = time.monotonic()
-        pct = 100 * self.reader.bytes_read / max(self.reader.size, 1)
-        print(f"\r  reading {self.reader.file.name}: {pct:4.0f}%", end="", file=sys.stderr)
-
-    def done(self) -> None:
-        if self.on:
-            print("\r" + " " * 60 + "\r", end="", file=sys.stderr)
+    story = build_story(load_settings(settings_path), progress=True)
+    print(render_outline(story), end="")
+    return 0
 
 
 def cmd_make_fake(out: str, filler: int, seed: int) -> int:
     from .fake import make_fake_exports
 
     make_fake_exports(Path(out), filler=filler, seed=seed)
-    print(f"Fake exports written to {out}/full_export and {out}/main_export")
+    print(f"Fake exports written to {out}/full_export and {out}/main_export.\n"
+          f"Try: uv run telegram-story outline --settings {out}/story.toml")
     return 0
 
 
@@ -223,6 +211,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument("exports", nargs="+", help="export folder or its result.json")
 
+    p = sub.add_parser(
+        "outline",
+        help="preview the chapters: dates and counts only",
+        description="Split the main chat into chapters using your settings file and print "
+        "when each chapter happened and how big it is. No names, IDs or message text.",
+    )
+    p.add_argument("--settings", default="story.toml",
+                   help="settings file (default: story.toml)")
+
     p = sub.add_parser("make-fake", help="write fake exports for development and tests")
     p.add_argument("out", help="folder to write full_export/ and main_export/ into")
     p.add_argument("--filler", type=int, default=0,
@@ -233,9 +230,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "inspect":
             return cmd_inspect(args.exports)
+        if args.command == "outline":
+            return cmd_outline(args.settings)
         if args.command == "make-fake":
             return cmd_make_fake(args.out, args.filler, args.seed)
-    except (ExportFormatError, FileNotFoundError) as e:
+    except (ExportFormatError, FileNotFoundError, SettingsError, StoryError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

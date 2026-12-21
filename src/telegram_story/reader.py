@@ -12,6 +12,8 @@ file size. Format details follow Telegram Desktop's own writer (export_output_js
 from __future__ import annotations
 
 import os
+import sys
+import time
 from collections import Counter
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -56,7 +58,8 @@ class ExportFormatError(Exception):
 class ExportReader:
     """Reads one export. Create one per file; iterate with ``items()``."""
 
-    def __init__(self, path: str | os.PathLike[str]) -> None:
+    def __init__(self, path: str | os.PathLike[str], progress: bool = False) -> None:
+        """``progress`` shows a one-line percentage on stderr while reading a big file."""
         self.file = _resolve(Path(path))
         self.folder = self.file.parent
         self.size = self.file.stat().st_size
@@ -65,6 +68,8 @@ class ExportReader:
         self.problems: Counter[str] = Counter()
         self.unknown_keys: Counter[str] = Counter()
         self.bytes_read = 0
+        self._progress = progress and self.size > 20 * 1024 * 1024 and sys.stderr.isatty()
+        self._last_tick = 0.0
 
     def owner_id(self) -> int | None:
         """The exporting account's user ID, if "Account information" was exported."""
@@ -96,6 +101,7 @@ class ExportReader:
         chat: Chat | None = None
         keep = False
         builder: ObjectBuilder | None = None
+        seen = 0
         self.bytes_read = 0
 
         with self.file.open("rb") as raw:
@@ -112,6 +118,9 @@ class ExportReader:
                                 yield msg
                         continue
                     if prefix == message_prefix and event == "start_map":
+                        seen += 1
+                        if self._progress and seen % 5000 == 0:
+                            self._tick()
                         if keep:
                             builder = ObjectBuilder()
                             builder.event(event, value)
@@ -134,6 +143,17 @@ class ExportReader:
                 ) from e
             except ijson.JSONError as e:
                 raise ExportFormatError(f"{self.file} is not valid JSON: {e}") from e
+            finally:
+                if self._progress:
+                    print("\r" + " " * 60 + "\r", end="", file=sys.stderr, flush=True)
+
+    def _tick(self) -> None:
+        now = time.monotonic()
+        if now - self._last_tick < 0.5:
+            return
+        self._last_tick = now
+        pct = 100 * self.bytes_read / max(self.size, 1)
+        print(f"\r  reading {self.folder.name}: {pct:3.0f}%", end="", file=sys.stderr, flush=True)
 
     def _chat(self, meta: dict[str, Any]) -> Chat:
         if not isinstance(meta.get("id"), int):

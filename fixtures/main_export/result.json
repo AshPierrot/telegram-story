@@ -346,6 +346,21 @@
   {
    "id": 48244,
    "type": "message",
+   "date": "2016-09-02T15:50:00",
+   "date_unixtime": "1472827800",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "text": "on my way",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "on my way"
+    }
+   ]
+  },
+  {
+   "id": 48245,
+   "type": "message",
    "date": "2016-09-02T19:00:00",
    "date_unixtime": "1472839200",
    "from": null,
@@ -359,7 +374,7 @@
    ]
   },
   {
-   "id": 48247,
+   "id": 48248,
    "type": "message",
    "date": "2016-09-03T05:00:00",
    "date_unixtime": "1472875200",
@@ -374,7 +389,7 @@
    ]
   },
   {
-   "id": 48248,
+   "id": 48249,
    "type": "message",
    "date": "2016-09-03T05:05:00",
    "date_unixtime": "1472875500",
@@ -391,7 +406,7 @@
    ]
   },
   {
-   "id": 48249,
+   "id": 48250,
    "type": "message",
    "date": "2016-09-03T05:06:00",
    "date_unixtime": "1472875560",
@@ -407,7 +422,7 @@
    ]
   },
   {
-   "id": 48250,
+   "id": 48251,
    "type": "message",
    "date": "2016-09-03T05:10:00",
    "date_unixtime": "1472875800",
@@ -437,7 +452,7 @@
    ]
   },
   {
-   "id": 48252,
+   "id": 48253,
    "type": "message",
    "date": "2016-09-03T06:00:00",
    "date_unixtime": "1472878800",
@@ -452,7 +467,7 @@
    ]
   },
   {
-   "id": 48291,
+   "id": 48292,
    "type": "message",
    "date": "2016-09-07T16:00:00",
    "date_unixtime": "1473260400",
@@ -467,7 +482,7 @@
    ]
   },
   {
-   "id": 48293,
+   "id": 48294,
    "type": "message",
    "date": "2016-09-07T16:05:00",
    "date_unixtime": "1473260700",
@@ -482,7 +497,7 @@
    ]
   },
   {
-   "id": 48294,
+   "id": 48295,
    "type": "message",
    "date": "2016-09-07T16:30:00",
    "date_unixtime": "1473262200",
