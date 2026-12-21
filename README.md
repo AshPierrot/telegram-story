@@ -88,29 +88,22 @@ This is the planned design, and every number in it will be a setting.
 - **Side messages are margin notes.** Messages from your other private chats that were sent
   during a chapter appear next to the main chat's messages, at the moment they happened. Long
   "meanwhile" stretches fold up. On a phone or in a PDF, they move under the message instead.
-- **One time zone.** All times are shown in the zone you choose (for example `Asia/Tashkent`),
+- **One time zone.** All times are shown in the zone you choose,
   calculated from Telegram's exact UTC timestamps.
 - **Media.** Photos and stickers are shown, and voice and round video messages can be played,
   if they're in your export.
 - **Made for reading:** book typography, a contents page, and one page per chapter.
 
-## Roadmap
+To get accurate and complete results without downloading 100 GB of irrelevant data, it is recommended to create two exports:
 
-The MVP is built one small step at a time:
+The first export should contain messages only and cover the entire Telegram chat portfolio. This ensures that side chats and statistics are displayed correctly.
+The second export should include all media to provide a complete picture of the Main chat.
 
-1. **Fake data and reader.** A fake export for development, and a streaming reader that handles a
-   multi-GB `result.json`.
-2. **Chat list.** List private chats with names, IDs, dates and message counts, to find your
-   main chat.
-3. **Chapters and side messages.** Includes an outline command that prints only dates and counts,
-   so you can tune the settings on your real data without anyone seeing the text.
-4. **The book.** HTML pages, chapter stats and media.
-5. **PDF.**
+This approach helps collect all relevant data while avoiding the unnecessary complexity of downloading large files across all Telegram data.
 
-Maybe later:
-- Naming deleted accounts by hand, after reading those chats.
-- Reading a side chat in full from the book.
-- Groups.
+The main reason for this approach is that Telegram currently does not allow time-period filters when exporting data. This limitation may be addressed in a future version.
+
+The code already supports working with two separate exports, so no additional steps are required.
 
 ## Limitations
 
@@ -118,7 +111,7 @@ Maybe later:
   Secret chats can't be exported.
 - **Deleted accounts lose their names.** They show as "Deleted Account", but each keeps a
   permanent ID, so different people stay apart.
-- **Times are send times.** Telegram doesn't keep when a message was read.
+- **Times are send times.** Telegram doesn't keep when a message was read *(unfortunately)*.
 - **Edited messages show only their final text.**
 
 ## Development
