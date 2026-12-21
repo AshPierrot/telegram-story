@@ -91,7 +91,7 @@ user then checks it on their real exports, with output that is safe to share.
 2. **Done: chapters and side messages.** `story.toml` settings, chapter splitting, same-day
    recaps, side messages placed between main-chat messages, chapter stats, and `outline`.
    Waiting on the user's real-data outline to confirm the 5-hour rule.
-3. **Done (in review): the book.** `telegram-story book` writes a local website: cover and
+3. **Done: the book.** `telegram-story book` writes a local website: cover and
    contents, one page per chapter with stats, recap, margin notes, day and pause dividers,
    media, dark mode and print styles. Still to do: a list of noisy side chats to skip.
 4. **PDF.** One printable page with the whole book. Print styles already exist.
