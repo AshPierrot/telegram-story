@@ -57,7 +57,7 @@ def test_times_come_from_unixtime_not_the_readable_date():
     _, messages = read_all(MAIN_EXPORT)
     hi = by_text(messages[fake.MAIN.id], "Hi")
     assert hi.ts == fake._ts("2016-09-01 09:00")
-    raw = json.loads((MAIN_EXPORT / "result.json").read_text())
+    raw = json.loads((MAIN_EXPORT / "result.json").read_text(encoding="utf-8"))
     [raw_hi] = [m for m in raw["messages"] if m["text"] == "Hi"]
     assert raw_hi["date"] == "2016-09-01T05:00:00"  # the exporting computer's zone: a trap
 
@@ -130,7 +130,7 @@ def test_want_skips_messages_of_unwanted_chats():
 
 def write(tmp_path: Path, data) -> Path:
     path = tmp_path / "result.json"
-    path.write_text(json.dumps(data) if not isinstance(data, str) else data)
+    path.write_text(json.dumps(data) if not isinstance(data, str) else data, encoding="utf-8")
     return path
 
 
@@ -169,7 +169,7 @@ def test_chat_without_messages_is_still_listed(tmp_path):
 
 
 def test_unfinished_export_is_reported(tmp_path):
-    text = (FULL_EXPORT / "result.json").read_text()
+    text = (FULL_EXPORT / "result.json").read_text(encoding="utf-8")
     path = write(tmp_path, text[: len(text) // 2])
     with pytest.raises(ExportFormatError, match="ends too early"):
         list(ExportReader(path).items())

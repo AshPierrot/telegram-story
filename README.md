@@ -3,8 +3,8 @@
 Turn one Telegram chat into a book, with what was happening in your other chats at the same
 moments.
 
-> **Status: in development.** You can already turn your exports into the book. Saving the
-> whole book as one PDF comes next.
+> **Status: the first version works.** Export your data, build the book, read it in your
+> browser or save it as a PDF.
 
 ## The idea
 
@@ -162,9 +162,9 @@ It also shows how many chapters other settings would give, so you can pick the o
 how you talk:
 
 ```
-Main chat       32 messages, Thu 1 Sep 2016 – Wed 7 Sep 2016
+Main chat       31 messages, Thu 1 Sep 2016 – Wed 7 Sep 2016
 Chapters        4 on 4 different days · 1 opens with a recap
-  messages      median 6 · largest 17 · 0 with a single message
+  messages      median 6 · largest 16 · 0 with a single message
   length        median 6 h 25 min · longest 19 h 00 min
 Side messages   14 placed, from 4 of 5 private chats
 
@@ -173,7 +173,7 @@ Chapters with other gap settings:
 
 September 2016
       #  starts        ends                length   msgs   you  them  side chats recap  silence before
-      1  Thu  1, 09:00 Fri  2, 04:00  19 h 00 min     17     8     8    10     3
+      1  Thu  1, 09:00 Fri  2, 04:00  19 h 00 min     16     8     8    10     3
       2  Fri  2, 11:10 Fri  2, 23:00  11 h 50 min      7     3     4     2     1     2  7 h 10 min
 ```
 
@@ -217,10 +217,20 @@ What's in it:
 - **Made for reading:** book typography, a contents page with every chapter, one page per
   chapter, a dark mode that follows your system, and the ← → keys to turn pages.
 
-## 5. Save as PDF (coming next)
+## 5. Save as PDF
 
-Any chapter can already be printed or saved as a PDF from your browser. A single PDF of the
-whole book comes next.
+On the book's cover page, open **The whole book on one page** (`print.html` in the book
+folder). Print it (Ctrl+P, or ⌘P on a Mac) and choose **Save as PDF**.
+
+The PDF is book-sized (A5), with numbered pages. Every chapter starts on a new page, and very
+short ones follow straight on. The contents links jump to the chapters. Photos, stickers and
+video previews are printed; voice and video messages appear as a short note. Side messages
+are included, under the message they followed. To leave them out, press "Hide side chats"
+before printing.
+
+Chrome and Edge give the best result. In Firefox or Safari, untick **Headers and footers** in
+the print dialog: otherwise they print the file's location on your computer (and these
+browsers leave out the book's page numbers).
 
 ## Limitations
 

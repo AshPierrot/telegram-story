@@ -43,7 +43,6 @@ class Moment:
 class ChapterStats:
     start: int  # first main-chat message, UTC unix time
     end: int  # last main-chat message
-    days: int  # calendar days it touches, in the story's time zone
     messages: int  # main-chat messages, not counting calls and other service messages
     from_you: int
     from_them: int
@@ -242,7 +241,8 @@ def arrange(main: Sequence[Message],
 def chapter_stats(main: Sequence[Message], lead_in: Sequence[Message],
                   moments: Sequence[Moment], owner: str, zone: ZoneInfo) -> ChapterStats:
     regular = [m for m in main if not m.is_service]
-    calls = [m for m in main if m.action == "phone_call"]
+    # Only calls that connected. A missed, declined or cancelled call has no duration.
+    calls = [m for m in main if m.action == "phone_call" and m.call_duration]
     side = [*lead_in, *(s for m in moments for s in m.meanwhile)]
 
     # Reply time: from the last message of one person to the first message of the other.
@@ -266,7 +266,6 @@ def chapter_stats(main: Sequence[Message], lead_in: Sequence[Message],
     return ChapterStats(
         start=start,
         end=end,
-        days=(_local_date(end, zone) - _local_date(start, zone)).days + 1,
         messages=len(regular),
         from_you=sum(m.sender == owner for m in regular),
         from_them=sum(m.sender != owner for m in regular),

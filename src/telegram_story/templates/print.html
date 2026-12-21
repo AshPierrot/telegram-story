@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros.html" import chapter_body, cover, contents with context %}
+{% block title %}{{ book.title }} · the whole book{% endblock %}
+{% block body %}
+<nav class="nav">
+<a href="index.html">← Contents</a>
+<span class="where">The whole book. To save it as a PDF, print this page. In Firefox or Safari, untick "Headers and footers".</span>
+<button type="button" class="toggle" data-toggle-side>Hide side chats</button>
+</nav>
+<main class="page whole">
+<div class="front">
+{{ cover(book) }}
+{{ contents(book, whole=true) }}
+</div>
+{% for ch in chapters %}
+<article class="chapter{% if ch.compact %} small{% endif %}" id="chapter-{{ ch.number }}">
+{{ chapter_body(ch) }}
+</article>
+{% endfor %}
+<footer class="colophon">Made with Telegram Story on your own computer. Set in Literata.</footer>
+</main>
+{% endblock %}

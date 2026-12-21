@@ -31,13 +31,13 @@ def render_outline(story: Story) -> str:
     def row(label: str, value: str) -> None:
         lines.append(f"{label:<16}{value}")
 
-    row("Main chat", f"{len(main):,} messages, {_day(stats[0].start, zone)} – "
-        f"{_day(stats[-1].end, zone)}")
+    row("Main chat", f"{sum(s.messages for s in stats):,} messages, "
+        f"{_day(stats[0].start, zone)} – {_day(stats[-1].end, zone)}")
     recaps = sum(1 for c in chapters if c.recap)
     days = len({datetime.fromtimestamp(m.ts, zone).date() for m in main})
     row("Chapters", f"{len(chapters):,} on {days:,} different days · {recaps:,} "
         f"{'opens' if recaps == 1 else 'open'} with a recap")
-    sizes = [len(c.messages) for c in chapters]
+    sizes = [s.messages for s in stats]
     row("  messages", f"median {median(sizes):g} · largest {max(sizes):,} · "
         f"{sizes.count(1):,} with a single message")
     lengths = [s.length for s in stats]
@@ -67,7 +67,7 @@ def render_outline(story: Story) -> str:
         silence = _dur(s.start - prev_end) if prev_end is not None else ""
         lines.append(
             f"  {c.number:>5}  {_stamp(s.start, zone):<13} {_stamp(s.end, zone):<13} "
-            f"{_dur(s.length):>12}  {len(c.messages):>5} {s.from_you:>5} {s.from_them:>5} "
+            f"{_dur(s.length):>12}  {s.messages:>5} {s.from_you:>5} {s.from_them:>5} "
             f"{s.side_messages:>5} {s.side_chats:>5} {len(c.recap) or '':>5}  {silence}"
         )
         prev_end = s.end

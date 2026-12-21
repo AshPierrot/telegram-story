@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import message, side_note %}
+{% from "macros.html" import chapter_body with context %}
 {% block title %}Chapter {{ ch.number }}: {{ ch.title }} · {{ book.title }}{% endblock %}
 {% block head %}
 {% if ch.prev %}<link rel="prev" href="{{ ch.prev.href }}">{% endif %}
@@ -12,36 +12,7 @@
 <button type="button" class="toggle" data-toggle-side>Hide side chats</button>
 </nav>
 <main class="page">
-<header class="chapter-head">
-<p class="kicker">Chapter {{ ch.number }} <span class="silence">{{ ch.silence }}</span></p>
-<h1>{{ ch.title }}</h1>
-<p class="subtitle">{{ ch.subtitle }}</p>
-{% if ch.compact %}
-<p class="figures-line">{{ ch.compact }}</p>
-{% else %}
-<dl class="figures">
-{% for value, label in ch.figures %}<div class="figure"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
-{% endfor %}
-</dl>
-{% endif %}
-{% if ch.extras and not ch.compact %}<p class="figures-extra">{{ ch.extras }}</p>{% endif %}
-</header>
-{% if ch.recap %}
-<section class="recap" aria-label="Earlier that day">
-<p class="recap-label">Earlier that day</p>
-{% for line in ch.recap %}{{ message(line) }}{% endfor %}
-</section>
-{% endif %}
-<div class="flow">
-{% if ch.lead_in %}<div class="lead">{{ side_note(ch.lead_in) }}</div>{% endif %}
-{% for item in ch.items %}
-{% if item.kind == "divider" %}
-<p class="divider {{ item.style }}">{{ item.label }}</p>
-{% else %}
-{{ message(item) }}
-{% endif %}
-{% endfor %}
-</div>
+{{ chapter_body(ch) }}
 <nav class="pager">
 {% if ch.prev %}<a class="prev" rel="prev" href="{{ ch.prev.href }}"><span>← Chapter {{ ch.prev.number }}</span>{{ ch.prev.title }}</a>{% else %}<span></span>{% endif %}
 {% if ch.next %}<a class="next" rel="next" href="{{ ch.next.href }}"><span>Chapter {{ ch.next.number }} →</span>{{ ch.next.title }}</a>{% else %}<a class="next" href="../index.html"><span>The end</span>Back to the contents</a>{% endif %}

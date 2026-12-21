@@ -56,22 +56,28 @@ def load_settings(path: str | Path = DEFAULT_PATH) -> Settings:
     side = data.get("side_messages", {})
     book = data.get("book", {})
 
-    zone_name = _get(time, "zone", str, "time", path)
+    zone_name = time.get("zone")
+    if not isinstance(zone_name, str) or not zone_name.strip():
+        raise SettingsError(
+            f'{path}: set [time] zone to your time zone, like "Europe/London" or '
+            '"America/New_York". Every date and hour in the book depends on it.')
     try:
         zone = ZoneInfo(zone_name)
     except (ZoneInfoNotFoundError, ValueError) as e:
         raise SettingsError(
-            f'{path}: unknown time zone "{zone_name}". Use a name like "Asia/Tashkent" or '
-            '"Europe/London".'
+            f'{path}: unknown time zone "{zone_name}". Use a name like "Europe/London" or '
+            '"America/New_York".'
         ) from e
 
     settings = Settings(
         full_export=_path(base, _get(exports, "full", str, "exports", path)),
         main_export=_path(base, _get(exports, "main", str, "exports", path)),
         zone=zone,
-        gap_hours=float(chapters.get("gap_hours", Settings.gap_hours)),
-        recap_messages=int(chapters.get("recap_messages", Settings.recap_messages)),
-        margin_minutes=float(side.get("margin_minutes", Settings.margin_minutes)),
+        gap_hours=_number(chapters, "gap_hours", Settings.gap_hours, "chapters", path),
+        recap_messages=int(_number(chapters, "recap_messages", Settings.recap_messages,
+                                   "chapters", path)),
+        margin_minutes=_number(side, "margin_minutes", Settings.margin_minutes,
+                               "side_messages", path),
         book_dir=_path(base, str(book.get("out") or "output/book")),
         title=str(book.get("title") or Settings.title),
         main_name=str(book["main_name"]) if book.get("main_name") else None,
@@ -101,3 +107,10 @@ def _get(table: dict[str, Any], key: str, kind: type, section: str, path: Path) 
 def _path(base: Path, value: str) -> Path:
     p = Path(value).expanduser()
     return p if p.is_absolute() else base / p
+
+
+def _number(table: dict, key: str, default: float, section: str, path: Path) -> float:
+    value = table.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise SettingsError(f"{path}: [{section}] {key} must be a number, like {default:g}.")
+    return float(value)

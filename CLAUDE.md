@@ -65,7 +65,7 @@ reader for a whole side chat, any Telegram API access.
   instead of a path. Deleted accounts have `"from": null` but keep `from_id`. A single-chat
   export has the chat object at the root.
 - **Time:** use only `date_unixtime` / `edited_unixtime`, converted to a configured IANA time
-  zone (e.g. `Asia/Tashkent`). The export's readable `date` is in the exporting computer's
+  zone (e.g. `Europe/London`). The export's readable `date` is in the exporting computer's
   local zone: ignore it.
 - **Chapters:** a gap of **more than 5 hours** between main-chat messages starts a new chapter.
   If the new chapter starts on the **same calendar day** (in the configured zone) as the
@@ -77,7 +77,8 @@ reader for a whole side chat, any Telegram API access.
   between chapters.
 - **Chapter stats:** time span, messages (you / them), side messages and side chats, longest wait
   for a reply, busiest hour, and so on. Small chapters get a one-line summary.
-- **Output:** a static local website styled like a book, with print styles so it saves to PDF.
+- **Output:** a static local website styled like a book. `print.html` holds the whole book on
+  one page; the browser's "Save as PDF" turns it into an A5 book with numbered pages.
   Exported media (photos, stickers, voice and round video messages) is shown when present. A
   message whose file was skipped (`file_skip_reason`) gets a placeholder.
 - **Stack (tentative):** Python 3.12+, `uv`, `ijson`, `Jinja2`.
@@ -90,11 +91,14 @@ user then checks it on their real exports, with output that is safe to share.
 1. **Done: read and check exports.** Streaming reader, fake export pair, `inspect`.
 2. **Done: chapters and side messages.** `story.toml` settings, chapter splitting, same-day
    recaps, side messages placed between main-chat messages, chapter stats, and `outline`.
-   Waiting on the user's real-data outline to confirm the 5-hour rule.
 3. **Done: the book.** `telegram-story book` writes a local website: cover and
    contents, one page per chapter with stats, recap, margin notes, day and pause dividers,
-   media, dark mode and print styles. Still to do: a list of noisy side chats to skip.
-4. **PDF.** One printable page with the whole book. Print styles already exist.
+   media, dark mode and print styles.
+4. **Done: PDF.** `print.html`: cover, contents and every chapter on one page, with print
+   styles for A5 pages, page numbers and chapter breaks.
+
+Next: the user runs it on their real exports, to confirm the 5-hour rule and the look. Then,
+if needed, a list of noisy side chats to skip.
 
 Later, only when the user asks: naming deleted accounts by hand, reading a side chat in
 full, groups.
@@ -113,9 +117,12 @@ full, groups.
   hard-linked or copied from the main export and never linked from outside it.
 - The book writes only into a new or empty folder, or one it marked before with
   `.telegram-story-book`. A rebuild removes the pages and media the last build left behind.
+- A saved PDF must not carry this computer's file paths. Pages never link to media, the book
+  script removes other links while printing, and the print styles fill the page margins so
+  the browser can't print its own header and footer (which show the file's location).
 - `docs/book-chapter.png`: README screenshot of the fake book. Retake it from the fake data
   only.
-  In `story.py`, reading from the exports is kept apart from the pure functions
+- In `story.py`, reading from the exports is kept apart from the pure functions
   (`split_chapters`, `assemble`, `arrange`, `chapter_stats`), which tests call on hand-made
   messages.
 - `story.example.toml`: the documented settings template. `fixtures/story.toml` points at the
@@ -138,6 +145,7 @@ full, groups.
 - `uv run telegram-story book [--settings PATH] [--out DIR]`: write the book.
   `--settings fixtures/story.toml` writes the fake one to `fixtures/book/` (git-ignored).
 - To look at the fake book: serve `fixtures/book` with `python3 -m http.server` on
-  127.0.0.1, then screenshot it with headless Chrome. Never do this with a real book.
+  127.0.0.1, then screenshot it with headless Chrome. For the PDF, use headless Chrome's
+  `--print-to-pdf` on `fixtures/book/print.html`. Never do this with a real book.
 - The user runs `inspect` and `outline` on real data, and their output is all they paste back. Keep them
   content-free: no names, IDs, message text or full paths. Tests enforce this.

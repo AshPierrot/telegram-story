@@ -301,7 +301,6 @@ figcaption {
   font-size: .68rem;
   color: var(--muted);
 }
-figcaption a { text-decoration: none; }
 audio { display: block; width: 100%; max-width: 21rem; height: 2.2rem; }
 .round video {
   display: block;
@@ -454,12 +453,28 @@ body.no-side .side { display: none; }
 .toc .bar { height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
 .toc .bar i { display: block; height: 100%; background: var(--accent); opacity: .5; }
 .recap-mark { color: var(--muted); font-size: .8rem; }
+.whole-book {
+  margin: 1.6rem 0 0;
+  font-family: var(--sans);
+  font-size: .72rem;
+  color: var(--muted);
+}
+.whole-book a { color: var(--accent); text-decoration: none; }
+.whole-book a:hover { text-decoration: underline; }
 .colophon {
   margin-top: 5rem;
   font-family: var(--sans);
   font-size: .65rem;
   color: var(--muted);
 }
+
+/* ── The whole book on one page (print.html) ────────────────────────────── */
+
+.print-only { display: none; }
+.whole .front { max-width: 46rem; margin: 0 auto 4rem; }
+.whole .chapter { padding-top: 2rem; border-top: 1px solid var(--rule); margin-top: 4rem; }
+.whole .chapter-head { padding-top: 1.2rem; }
+.whole > .colophon { padding-left: var(--gutter); }
 
 /* ── Narrower screens: margin notes move under their message ────────────── */
 
@@ -490,12 +505,41 @@ body.no-side .side { display: none; }
 
 @media print {
   :root { color-scheme: light; --paper: #fff; --ink: #111; --ink-soft: #333; --rule: #ddd; }
-  @page { margin: 18mm 16mm; }
-  html { font-size: 10.5pt; }
+  /* A book-sized page, numbered at the foot. The cover page has no number. The page fills
+     its top and bottom margins itself (empty where nothing should show), which keeps out the
+     browser's own headers and footers: those would print the file's location on this computer. */
+  @page {
+    size: A5;
+    margin: 14mm 13mm 16mm;
+    @top-center { content: ""; }
+    @bottom-center { content: counter(page); font: 8pt "Literata", Georgia, serif; color: #777; }
+  }
+  @page :first { @bottom-center { content: ""; } }
+  html { font-size: 9.5pt; }
   .nav, .pager, .toggle { display: none; }
   .page { max-width: none; padding: 0; }
-  .chapter-head { padding-top: 0; }
-  .msg { display: block; break-inside: avoid; }
+  .chapter-head { padding-top: 0; break-inside: avoid; break-after: avoid; }
+  /* As on phones: the message first, then what happened meanwhile. */
+  .msg { display: flex; flex-direction: column; }
+  .msg > .speaker { order: 1; break-after: avoid; }
+  .msg > .body { order: 2; break-inside: avoid; }
+  .msg > .side { order: 3; }
+  .side .line, .side .chat { break-inside: avoid; break-after: avoid; }
+  .side .line { break-after: auto; }
+  .divider { break-after: avoid; }
+  .print-only { display: revert; }
+  /* The whole book: cover, contents, then every chapter on a new page. Very short chapters
+     follow on from the one before, so a run of them doesn't leave pages almost empty. */
+  .whole .front { max-width: none; margin: 0; }
+  .whole .cover { padding-top: 30mm; break-after: page; }
+  .whole .contents h2 { margin-top: 0; }
+  .whole .chapter { break-before: page; border-top: 0; margin-top: 0; padding-top: 0; }
+  .whole .chapter.small { break-before: auto; margin-top: 2.2rem; }
+  .toc a { grid-template-columns: 2rem 1fr 3rem 5rem; break-inside: avoid; padding: .15rem 0; }
+  .toc .bar { display: none; }
+  .year, .month { break-after: avoid; }
+  .cover-page { max-width: none; }
+  .whole-book { display: none; }
   .side {
     float: none;
     width: auto;
@@ -503,6 +547,8 @@ body.no-side .side { display: none; }
   }
   .lead .side { margin-left: var(--gutter); }
   .side summary { display: none; }
-  audio, video { display: none; }
+  audio, video { display: none !important; }  /* the print stand-ins show instead */
   .photo img { box-shadow: none; max-height: 16rem; }
+  .round .poster { display: block; width: 8rem; height: 8rem; border-radius: 50%; object-fit: cover; }
+  .video .poster { display: block; max-width: 100%; max-height: 16rem; }
 }

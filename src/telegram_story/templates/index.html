@@ -1,29 +1,10 @@
 {% extends "base.html" %}
+{% from "macros.html" import cover, contents with context %}
 {% block body %}
 <main class="page cover-page">
-<header class="cover">
-<p class="kicker">A Telegram Story</p>
-<h1>{{ book.title }}</h1>
-<p class="subtitle">{{ book.span }}</p>
-<dl class="figures">
-{% for value, label in book.figures %}<div class="figure"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
-{% endfor %}
-</dl>
-</header>
-<section class="contents" aria-label="Contents">
-<h2>Contents</h2>
-{% for year in book.years %}
-<h3 class="year">{{ year.year }}</h3>
-{% for month in year.months %}
-<h4 class="month">{{ month.name }}</h4>
-<ol class="toc">
-{% for c in month.chapters %}
-<li id="ch{{ c.number }}"><a href="{{ c.href }}"><span class="n">{{ c.number }}</span><span class="when">{{ c.when }}{% if c.recap %} <span class="recap-mark" title="Opens with a recap">↺</span>{% endif %}</span><span class="bar"><i style="width: {{ c.bar }}%"></i></span><span class="count">{{ c.count }}</span><span class="len">{{ c.length }}</span></a></li>
-{% endfor %}
-</ol>
-{% endfor %}
-{% endfor %}
-</section>
+{{ cover(book) }}
+<p class="whole-book"><a href="print.html">The whole book on one page</a>, to print or save as a PDF</p>
+{{ contents(book) }}
 <footer class="colophon">Made with Telegram Story on your own computer. Set in Literata.</footer>
 </main>
 {% endblock %}

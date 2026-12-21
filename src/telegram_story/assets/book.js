@@ -28,8 +28,20 @@
     if (link) window.location.href = link.href;
   });
 
-  // Printing or saving as PDF: open every folded "meanwhile" first.
+  // Printing or saving as PDF: open every folded "meanwhile", and take the links out until
+  // it's done. A link in a PDF would carry this computer's file paths. Links within the page
+  // (the whole book's contents) stay.
+  const unlinked = [];
   window.addEventListener("beforeprint", () => {
     document.querySelectorAll("details").forEach((d) => { d.open = true; });
+    document.querySelectorAll("a[href]").forEach((a) => {
+      const href = a.getAttribute("href");
+      if (href.startsWith("#")) return;
+      unlinked.push([a, href]);
+      a.removeAttribute("href");
+    });
+  });
+  window.addEventListener("afterprint", () => {
+    unlinked.splice(0).forEach(([a, href]) => a.setAttribute("href", href));
   });
 })();

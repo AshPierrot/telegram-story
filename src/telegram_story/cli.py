@@ -94,8 +94,8 @@ def cmd_inspect(paths: list[str]) -> int:
         if r.kind == FULL:
             summaries[i] = summarize(r, track)
 
-    for i, path in enumerate(paths):
-        _print_summary(i + 1, path, summaries[i])
+    for i in range(len(paths)):
+        _print_summary(i + 1, summaries[i])
 
     fulls = [s for s in summaries.values() if s.reader.kind == FULL]
     if singles and fulls:
@@ -106,7 +106,7 @@ def cmd_inspect(paths: list[str]) -> int:
     return 0
 
 
-def _print_summary(n: int, path: str, s: Summary) -> None:
+def _print_summary(n: int, s: Summary) -> None:
     r = s.reader
     print(f"\n[{n}] {r.folder.name}")  # folder name only: a full path can contain a username
     if r.kind == FULL:
@@ -168,11 +168,11 @@ def _year(ts: int) -> int:
 
 def _size(n: int) -> str:
     size = float(n)
-    for unit in ("bytes", "KB", "MB", "GB"):
-        if size < 1024 or unit == "GB":
+    for unit in ("bytes", "KB", "MB"):
+        if size < 1024:
             return f"{size:,.0f} {unit}" if unit == "bytes" else f"{size:,.1f} {unit}"
         size /= 1024
-    return f"{n} bytes"
+    return f"{size:,.1f} GB"
 
 
 def cmd_outline(settings_path: str) -> int:
@@ -193,8 +193,10 @@ def cmd_book(settings_path: str, out: str | None) -> int:
     settings = load_settings(settings_path)
     story = build_story(settings, progress=True)
     index = write_book(story, settings, Path(out) if out else None)
-    print(f"Your book is ready: {len(story.chapters):,} chapters.\n"
-          f"Open this file in your browser: {index}")
+    print(f"Your book is ready: {len(story.chapters):,} chapters. "
+          f"Times are in {settings.zone.key}.\n"
+          f"Open this file in your browser: {index}\n"
+          f"To save it as a PDF, print {index.parent / 'print.html'} from your browser.")
     return 0
 
 
@@ -250,6 +252,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seed", type=int, default=2016)
 
     args = parser.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     try:
         if args.command == "inspect":
             return cmd_inspect(args.exports)
@@ -259,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_book(args.settings, args.out)
         if args.command == "make-fake":
             return cmd_make_fake(args.out, args.filler, args.seed)
-    except (ExportFormatError, FileNotFoundError, SettingsError, StoryError) as e:
+    except (ExportFormatError, OSError, SettingsError, StoryError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
