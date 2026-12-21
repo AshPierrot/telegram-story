@@ -23,6 +23,10 @@ class Settings:
     gap_hours: float = 5.0
     recap_messages: int = 2
     margin_minutes: float = 30.0
+    book_dir: Path = Path("output/book")
+    title: str = "Telegram Story"
+    main_name: str | None = None  # None: the chat's name, or "Main" for a deleted account
+    your_name: str = "You"
 
     @property
     def gap_seconds(self) -> int:
@@ -50,6 +54,7 @@ def load_settings(path: str | Path = DEFAULT_PATH) -> Settings:
     time = _table(data, "time", path)
     chapters = data.get("chapters", {})
     side = data.get("side_messages", {})
+    book = data.get("book", {})
 
     zone_name = _get(time, "zone", str, "time", path)
     try:
@@ -67,6 +72,10 @@ def load_settings(path: str | Path = DEFAULT_PATH) -> Settings:
         gap_hours=float(chapters.get("gap_hours", Settings.gap_hours)),
         recap_messages=int(chapters.get("recap_messages", Settings.recap_messages)),
         margin_minutes=float(side.get("margin_minutes", Settings.margin_minutes)),
+        book_dir=_path(base, str(book.get("out") or "output/book")),
+        title=str(book.get("title") or Settings.title),
+        main_name=str(book["main_name"]) if book.get("main_name") else None,
+        your_name=str(book.get("your_name") or Settings.your_name),
     )
     if settings.gap_hours <= 0:
         raise SettingsError(f"{path}: chapters.gap_hours must be more than 0.")

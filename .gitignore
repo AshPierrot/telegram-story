@@ -42,3 +42,6 @@ __pycache__/
 
 # ─── macOS ────────────────────────────────────────────────────────────
 .DS_Store
+
+# The fake book written by `telegram-story book --settings fixtures/story.toml`
+fixtures/book/

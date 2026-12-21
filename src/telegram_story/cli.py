@@ -185,6 +185,19 @@ def cmd_outline(settings_path: str) -> int:
     return 0
 
 
+def cmd_book(settings_path: str, out: str | None) -> int:
+    from .book import write_book
+    from .settings import load_settings
+    from .story import build_story
+
+    settings = load_settings(settings_path)
+    story = build_story(settings, progress=True)
+    index = write_book(story, settings, Path(out) if out else None)
+    print(f"Your book is ready: {len(story.chapters):,} chapters.\n"
+          f"Open this file in your browser: {index}")
+    return 0
+
+
 def cmd_make_fake(out: str, filler: int, seed: int) -> int:
     from .fake import make_fake_exports
 
@@ -220,6 +233,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--settings", default="story.toml",
                    help="settings file (default: story.toml)")
 
+    p = sub.add_parser(
+        "book",
+        help="write the book: a local website you open in your browser",
+        description="Build the book from your exports and settings. It's written to the "
+        "folder set in your settings file (output/book by default).",
+    )
+    p.add_argument("--settings", default="story.toml",
+                   help="settings file (default: story.toml)")
+    p.add_argument("--out", help="write the book here instead of the folder in the settings")
+
     p = sub.add_parser("make-fake", help="write fake exports for development and tests")
     p.add_argument("out", help="folder to write full_export/ and main_export/ into")
     p.add_argument("--filler", type=int, default=0,
@@ -232,6 +255,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_inspect(args.exports)
         if args.command == "outline":
             return cmd_outline(args.settings)
+        if args.command == "book":
+            return cmd_book(args.settings, args.out)
         if args.command == "make-fake":
             return cmd_make_fake(args.out, args.filler, args.seed)
     except (ExportFormatError, FileNotFoundError, SettingsError, StoryError) as e:

@@ -201,7 +201,7 @@ class ExportReader:
             action=action if isinstance(action, str) else None,
             call_duration=_int(d.get("duration_seconds")) if action == "phone_call" else None,
             edited_ts=_unix(d.get("edited_unixtime")),
-            reply_to=_int(d.get("reply_to_message_id")),
+            reply_to=_reply_to(d, chat_id),
             forwarded_from=_str(d.get("forwarded_from")),
             media=None if is_service else _media(d),
         )
@@ -292,6 +292,7 @@ def _media(d: dict[str, Any]) -> Media | None:
         emoji=_str(d.get("sticker_emoji")),
         width=_int(d.get("width")),
         height=_int(d.get("height")),
+        thumbnail=_file_ref(d["thumbnail"])[0] if "thumbnail" in d else None,
     )
 
 
@@ -325,6 +326,20 @@ def _unix(value: Any) -> int | None:
 
 def _int(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _reply_to(d: dict, chat_id: int) -> int | None:
+    """The ID of the message this one replies to, if that message is in the same chat.
+
+    A reply to a message in another chat or channel carries reply_to_peer_id. Its message ID
+    comes from that chat's own numbering, so it means nothing here.
+    """
+    reply = _int(d.get("reply_to_message_id"))
+    peer = d.get("reply_to_peer_id")
+    if reply is None or peer is None:
+        return reply
+    digits = str(peer).removeprefix("user")
+    return reply if digits.isdigit() and int(digits) == chat_id else None
 
 
 def _str(value: Any) -> str | None:

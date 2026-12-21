@@ -1,0 +1,55 @@
+{% macro media(x) %}
+{% if not x.src %}
+<p class="placeholder">{{ x.label }}</p>
+{% elif x.kind == "photo" %}
+<a class="photo" href="{{ x.src }}"><img src="{{ x.src }}" alt="Photo" loading="lazy"{% if x.width %} width="{{ x.width }}" height="{{ x.height }}"{% endif %}></a>
+{% elif x.kind == "sticker" %}
+{% if x.src.endswith(".webm") %}
+<video class="sticker" src="{{ x.src }}" autoplay loop muted playsinline></video>
+{% elif x.src.endswith(".tgs") %}
+<span class="sticker-emoji" title="Animated sticker">{{ x.emoji or "🙂" }}</span>
+{% else %}
+<img class="sticker" src="{{ x.src }}" alt="{{ x.label }}" loading="lazy">
+{% endif %}
+{% elif x.kind in ("voice_message", "audio_file") %}
+<figure class="audio"><audio controls preload="none" src="{{ x.src }}"></audio><figcaption><a href="{{ x.src }}">{{ x.label }}</a></figcaption></figure>
+{% elif x.kind == "video_message" %}
+<figure class="round"><video controls preload="none" src="{{ x.src }}"{% if x.poster %} poster="{{ x.poster }}"{% endif %}></video><figcaption>{{ x.label }}</figcaption></figure>
+{% elif x.kind == "video_file" %}
+<figure class="video"><video controls preload="none" src="{{ x.src }}"{% if x.poster %} poster="{{ x.poster }}"{% endif %}></video><figcaption>{{ x.label }}</figcaption></figure>
+{% elif x.kind == "animation" %}
+<video class="gif" src="{{ x.src }}" autoplay loop muted playsinline></video>
+{% else %}
+<p class="placeholder"><a href="{{ x.src }}">{{ x.label }}</a></p>
+{% endif %}
+{% endmacro %}
+
+{% macro side_note(n) %}
+<aside class="side">
+{% if n.folded %}<details><summary>Meanwhile · {{ n.count }} messages in {{ n.chats }} chat{{ "s" if n.chats != 1 }}</summary>{% endif %}
+{% for run in n.runs %}
+<div class="run c{{ run.color }}">
+<p class="chat">{{ run.chat }}</p>
+{% for l in run.lines %}
+<p class="line{% if l.mine %} mine{% endif %}"><span class="t">{{ l.time }}</span><span class="who">{{ l.who }}</span> {{ l.text }}{% if l.media %} <span class="ph">{{ l.media }}</span>{% endif %}</p>
+{% endfor %}
+</div>
+{% endfor %}
+{% if n.folded %}</details>{% endif %}
+</aside>
+{% endmacro %}
+
+{% macro message(m) %}
+<div class="msg{% if m.mine %} mine{% endif %}{% if m.service %} service{% endif %}">
+{% if m.side %}{{ side_note(m.side) }}{% endif %}
+{% if m.speaker %}<p class="speaker">{{ m.speaker }}</p>{% endif %}
+<div class="body">
+<time class="time">{{ m.time }}</time>
+{% if m.forwarded %}<p class="meta">Forwarded from {{ m.forwarded }}</p>{% endif %}
+{% if m.reply %}<p class="reply">{{ m.reply }}</p>{% endif %}
+{% if m.media %}{{ media(m.media) }}{% endif %}
+{% if m.service %}<p class="service-text">{{ m.service }}</p>{% endif %}
+{% if m.text %}<p class="text">{{ m.text }}{% if m.edited %} <span class="edited">edited</span>{% endif %}</p>{% endif %}
+</div>
+</div>
+{% endmacro %}

@@ -22,6 +22,7 @@ class Media:
     emoji: str | None = None  # for stickers
     width: int | None = None
     height: int | None = None
+    thumbnail: str | None = None  # preview image for videos and stickers, if exported
 
 
 @dataclass(frozen=True, slots=True)

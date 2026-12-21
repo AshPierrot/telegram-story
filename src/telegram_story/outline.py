@@ -8,11 +8,9 @@ from __future__ import annotations
 from datetime import datetime
 from statistics import median
 
+from .fmt import DAYS, MONTHS, dur as _dur, short_date
 from .story import Story, chapter_counts
 
-DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August",
-          "September", "October", "November", "December")
 OTHER_GAPS = (2, 3, 4, 5, 6, 8, 12, 24)
 
 
@@ -77,8 +75,7 @@ def render_outline(story: Story) -> str:
 
 
 def _day(ts: int, zone) -> str:
-    d = datetime.fromtimestamp(ts, zone)
-    return f"{DAYS[d.weekday()]} {d.day} {MONTHS[d.month - 1][:3]} {d.year}"
+    return short_date(datetime.fromtimestamp(ts, zone), year=True)
 
 
 def _stamp(ts: int, zone) -> str:
@@ -88,16 +85,3 @@ def _stamp(ts: int, zone) -> str:
 
 def _hours(h: float) -> str:
     return f"{h:g} h"
-
-
-def _dur(seconds: int) -> str:
-    minutes = seconds // 60
-    if minutes < 1:
-        return "<1 min"
-    if minutes < 60:
-        return f"{minutes} min"
-    hours, minutes = divmod(minutes, 60)
-    if hours < 24:
-        return f"{hours} h {minutes:02d} min"
-    days, hours = divmod(hours, 24)
-    return f"{days} d {hours} h"

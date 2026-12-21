@@ -91,9 +91,10 @@ user then checks it on their real exports, with output that is safe to share.
 2. **Done: chapters and side messages.** `story.toml` settings, chapter splitting, same-day
    recaps, side messages placed between main-chat messages, chapter stats, and `outline`.
    Waiting on the user's real-data outline to confirm the 5-hour rule.
-3. **The book.** A local website: contents, chapter pages, stats, margin notes, media, and
-   a list of noisy side chats to skip.
-4. **PDF.**
+3. **Done: the book.** `telegram-story book` writes a local website: cover and
+   contents, one page per chapter with stats, recap, margin notes, day and pause dividers,
+   media, dark mode and print styles. Still to do: a list of noisy side chats to skip.
+4. **PDF.** One printable page with the whole book. Print styles already exist.
 
 Later, only when the user asks: naming deleted accounts by hand, reading a side chat in
 full, groups.
@@ -102,7 +103,18 @@ full, groups.
 
 - `src/telegram_story/`: `reader.py` (streaming export reader), `model.py` (Chat, Message,
   Media), `settings.py` (story.toml), `story.py` (chapters, recaps, side messages, stats),
-  `outline.py` (the outline report), `fake.py` (fake export generator), `cli.py` (commands).
+  `outline.py` (the outline report), `book.py` (the book), `fmt.py` (dates and durations),
+  `fake.py` (fake export generator), `cli.py` (commands).
+- `src/telegram_story/templates/` (Jinja2, autoescaped) and `assets/` (CSS, JS, Literata
+  fonts subset to Latin and Cyrillic, with OFL.txt). `book.py` makes every layout decision.
+  The templates only display it.
+- The book must stay offline: every page carries a Content Security Policy that blocks network
+  access, and there are no external URLs in templates or assets. Tests check both. Media is
+  hard-linked or copied from the main export and never linked from outside it.
+- The book writes only into a new or empty folder, or one it marked before with
+  `.telegram-story-book`. A rebuild removes the pages and media the last build left behind.
+- `docs/book-chapter.png`: README screenshot of the fake book. Retake it from the fake data
+  only.
   In `story.py`, reading from the exports is kept apart from the pure functions
   (`split_chapters`, `assemble`, `arrange`, `chapter_stats`), which tests call on hand-made
   messages.
@@ -123,5 +135,9 @@ full, groups.
   exports.
 - `uv run telegram-story outline [--settings PATH]`: chapter dates and counts, plus how many
   chapters other gap settings would give.
-- The user runs these two on real data, and their output is all they paste back. Keep them
+- `uv run telegram-story book [--settings PATH] [--out DIR]`: write the book.
+  `--settings fixtures/story.toml` writes the fake one to `fixtures/book/` (git-ignored).
+- To look at the fake book: serve `fixtures/book` with `python3 -m http.server` on
+  127.0.0.1, then screenshot it with headless Chrome. Never do this with a real book.
+- The user runs `inspect` and `outline` on real data, and their output is all they paste back. Keep them
   content-free: no names, IDs, message text or full paths. Tests enforce this.

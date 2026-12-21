@@ -23,3 +23,13 @@ recap_messages = 2
 # Messages from your other private chats are included when they were sent during a chapter,
 # or up to this many minutes before its first message or after its last one.
 margin_minutes = 30
+
+[book]
+# The title on the book's cover.
+title = "Telegram Story"
+# What the book calls the other person in the main chat, and you. Leave main_name out to use
+# their chat name ("Main" if the account was deleted).
+# main_name = "Main"
+your_name = "You"
+# Where the book is written, relative to this file. Open index.html in it with your browser.
+out = "output/book"

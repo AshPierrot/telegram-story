@@ -13,4 +13,10 @@ gap_hours = 5
 recap_messages = 2
 
 [side_messages]
-margin_minutes = 15
+margin_minutes = 30
+
+[book]
+title = "A Fake Week"
+main_name = "Main"
+your_name = "You"
+out = "book"

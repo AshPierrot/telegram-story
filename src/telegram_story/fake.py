@@ -17,7 +17,10 @@ instead of "date_unixtime" fails the tests.
 from __future__ import annotations
 
 import json
+import math
 import random
+import struct
+import zlib
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -209,6 +212,12 @@ recap_messages = 2
 
 [side_messages]
 margin_minutes = 30
+
+[book]
+title = "A Fake Week"
+main_name = "Main"
+your_name = "You"
+out = "book"
 """
 
 
@@ -315,9 +324,9 @@ def _message_json(m: _Msg, labels: dict[str, int], media_dir: Path | None,
     stamp = datetime.fromtimestamp(m.ts, EXPORT_MACHINE_TZ).strftime("%d-%m-%Y_%H-%M-%S")
     if x.get("photo"):
         counter["n"] += 1
-        d["photo"] = media_file("photos", f"photo_{counter['n']}@{stamp}.jpg", b"fake photo\n")
+        d["photo"] = media_file("photos", f"photo_{counter['n']}@{stamp}.jpg", _picture("view"))
         d["photo_file_size"] = 48213
-        d["width"], d["height"] = 1280, 960
+        d["width"], d["height"] = 480, 360
     elif "voice" in x:
         counter["n"] += 1
         d["file"] = media_file("voice_messages", f"audio_{counter['n']}@{stamp}.ogg", b"fake voice\n")
@@ -330,7 +339,7 @@ def _message_json(m: _Msg, labels: dict[str, int], media_dir: Path | None,
         name = f"file_{counter['n']}@{stamp}.mp4"
         d["file"] = media_file("round_video_messages", name, b"fake round video\n")
         d["file_size"] = 402113
-        d["thumbnail"] = media_file("round_video_messages", f"{name}_thumb.jpg", b"fake thumb\n")
+        d["thumbnail"] = media_file("round_video_messages", f"{name}_thumb.jpg", _picture("thumb"))
         d["thumbnail_file_size"] = 4120
         d["media_type"] = "video_message"
         d["mime_type"] = "video/mp4"
@@ -339,9 +348,9 @@ def _message_json(m: _Msg, labels: dict[str, int], media_dir: Path | None,
     elif "sticker" in x:
         counter["n"] += 1
         name = f"sticker_{counter['n']}.webp"
-        d["file"] = media_file("stickers", name, b"fake sticker\n")
+        d["file"] = media_file("stickers", name, _picture("sticker"))
         d["file_size"] = 21004
-        d["thumbnail"] = media_file("stickers", f"{name}_thumb.jpg", b"fake thumb\n")
+        d["thumbnail"] = media_file("stickers", f"{name}_thumb.jpg", _picture("sticker"))
         d["thumbnail_file_size"] = 3010
         d["media_type"] = "sticker"
         d["sticker_emoji"] = x["sticker"]
@@ -357,6 +366,55 @@ def _message_json(m: _Msg, labels: dict[str, int], media_dir: Path | None,
         d["text"] = m.text
         d["text_entities"] = [{"type": "plain", "text": m.text}] if m.text else []
     return d
+
+
+def _picture(kind: str) -> bytes:
+    """A small drawn PNG, so the fake book shows real images. Browsers go by the content, so
+    the .jpg/.webp names Telegram uses still work."""
+    if kind == "view":  # sunrise over water
+        def px(x: int, y: int) -> tuple[int, ...]:
+            if (x - 330) ** 2 + (y - 205) ** 2 < 34 ** 2:
+                return (255, 222, 168)
+            if y < 225:
+                t = y / 225
+                return (int(96 + 150 * t), int(128 + 85 * t), int(186 - 10 * t))
+            t = (y - 225) / 135
+            glint = 40 if abs(x - 330) < 40 - 25 * t and (y // 4) % 2 == 0 else 0
+            return (int(52 - 20 * t + glint), int(84 - 30 * t + glint), int(122 - 40 * t + glint))
+        return _png(480, 360, px)
+    if kind == "sticker":  # a laughing face on a transparent background
+        def px(x: int, y: int) -> tuple[int, ...]:
+            dx, dy = x - 96, y - 96
+            r = math.hypot(dx, dy)
+            if r > 84:
+                return (0, 0, 0, 0)
+            if r > 80:
+                return (196, 140, 20, 255)
+            eye = any(math.hypot(x - ex, y - 76) < 10 and y < 78 for ex in (66, 126))
+            mouth = dy > 12 and math.hypot(dx, dy - 12) < 46 and dy < 56
+            if eye or mouth:
+                return (92, 54, 20, 255)
+            return (255, 205, 64, 255)
+        return _png(192, 192, px, alpha=True)
+    def px(x: int, y: int) -> tuple[int, ...]:  # a soft video preview
+        t = (x + y) / 480
+        return (int(70 + 90 * t), int(110 + 60 * t), int(140 + 40 * t))
+    return _png(240, 240, px)
+
+
+def _png(width: int, height: int, pixel, alpha: bool = False) -> bytes:
+    rows = bytearray()
+    for y in range(height):
+        rows.append(0)  # no filter
+        for x in range(width):
+            rows.extend(pixel(x, y))
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 6 if alpha else 2, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b""))
 
 
 def _machine_date(ts: int) -> str:
