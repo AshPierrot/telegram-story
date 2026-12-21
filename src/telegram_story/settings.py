@@ -56,7 +56,11 @@ def load_settings(path: str | Path = DEFAULT_PATH) -> Settings:
     side = data.get("side_messages", {})
     book = data.get("book", {})
 
-    zone_name = _get(time, "zone", str, "time", path)
+    zone_name = time.get("zone")
+    if not isinstance(zone_name, str) or not zone_name.strip():
+        raise SettingsError(
+            f'{path}: set [time] zone to your time zone, like "Europe/London" or '
+            '"America/New_York". Every date and hour in the book depends on it.')
     try:
         zone = ZoneInfo(zone_name)
     except (ZoneInfoNotFoundError, ValueError) as e:

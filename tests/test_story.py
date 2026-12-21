@@ -172,9 +172,12 @@ def write_settings(tmp_path: Path, text: str) -> Path:
     return path
 
 
-def test_example_settings_load():
-    s = load_settings(Path(__file__).parent.parent / "story.example.toml")
-    assert s.zone.key == "Europe/London" and s.gap_seconds == 5 * H and s.recap_messages == 2
+def test_example_settings_load_once_a_zone_is_set(tmp_path):
+    example = (Path(__file__).parent.parent / "story.example.toml").read_text(encoding="utf-8")
+    with pytest.raises(SettingsError, match="set \\[time\\] zone"):
+        load_settings(write_settings(tmp_path, example))
+    s = load_settings(write_settings(tmp_path, example.replace('zone = ""', 'zone = "UTC"')))
+    assert s.gap_seconds == 5 * H and s.recap_messages == 2
 
 
 def test_paths_are_relative_to_the_settings_file_and_defaults_apply(tmp_path):

@@ -193,7 +193,8 @@ def cmd_book(settings_path: str, out: str | None) -> int:
     settings = load_settings(settings_path)
     story = build_story(settings, progress=True)
     index = write_book(story, settings, Path(out) if out else None)
-    print(f"Your book is ready: {len(story.chapters):,} chapters.\n"
+    print(f"Your book is ready: {len(story.chapters):,} chapters. "
+          f"Times are in {settings.zone.key}.\n"
           f"Open this file in your browser: {index}\n"
           f"To save it as a PDF, print {index.parent / 'print.html'} from your browser.")
     return 0
