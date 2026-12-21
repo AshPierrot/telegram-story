@@ -221,7 +221,8 @@ class BookWriter:
                 "Choose a new or empty folder for the book (the `out` setting or --out).")
         out.mkdir(parents=True, exist_ok=True)
         (out / MARKER).write_text(
-            "Written by telegram-story. Rebuilding the book replaces what is in this folder.\n")
+            "Written by telegram-story. Rebuilding the book replaces what is in this folder.\n",
+            encoding="utf-8")
 
     def _sweep(self, pages: set[str]) -> None:
         """Remove chapter pages and media from an earlier build that this one didn't write.
@@ -290,9 +291,7 @@ class BookWriter:
             (f"{s.from_you:,} · {s.from_them:,}", f"{self.you} · {self.them}"),
         ]
         if s.calls:
-            figs.append((dur(s.call_seconds) if s.call_seconds else f"{s.calls:,}",
-                         f"on the phone · {plural(s.calls, 'call')}" if s.call_seconds
-                         else ("call" if s.calls == 1 else "calls")))
+            figs.append((dur(s.call_seconds), f"on the phone · {plural(s.calls, 'call')}"))
         if s.side_messages:
             figs.append((f"{s.side_messages:,}",
                          f"side messages · {plural(s.side_chats, 'chat')}"))
@@ -475,8 +474,7 @@ class BookWriter:
             (f"{sum(s.words for s in stats):,}", "words"),
         ]
         if calls:
-            figures.append((dur(call_time) if call_time else f"{calls:,}",
-                            f"on the phone · {plural(calls, 'call')}"))
+            figures.append((dur(call_time), f"on the phone · {plural(calls, 'call')}"))
         side_total = sum(s.side_messages for s in stats)
         if side_total:
             figures.append((f"{side_total:,}", f"side messages · {plural(len(side_chats), 'chat')}"))
@@ -550,7 +548,7 @@ def _media_label(media: Media | None) -> str:
 
 def _service_text(m: Message) -> str:
     if m.action == "phone_call":
-        return "📞 Call" + (f" · {dur(m.call_duration)}" if m.call_duration else "")
+        return f"📞 Call · {dur(m.call_duration)}" if m.call_duration else "📞 Missed call"
     return SERVICE_TEXT.get(m.action or "", (m.action or "event").replace("_", " "))
 
 

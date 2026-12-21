@@ -65,7 +65,7 @@ reader for a whole side chat, any Telegram API access.
   instead of a path. Deleted accounts have `"from": null` but keep `from_id`. A single-chat
   export has the chat object at the root.
 - **Time:** use only `date_unixtime` / `edited_unixtime`, converted to a configured IANA time
-  zone (e.g. `Asia/Tashkent`). The export's readable `date` is in the exporting computer's
+  zone (e.g. `Europe/London`). The export's readable `date` is in the exporting computer's
   local zone: ignore it.
 - **Chapters:** a gap of **more than 5 hours** between main-chat messages starts a new chapter.
   If the new chapter starts on the **same calendar day** (in the configured zone) as the
@@ -91,12 +91,14 @@ user then checks it on their real exports, with output that is safe to share.
 1. **Done: read and check exports.** Streaming reader, fake export pair, `inspect`.
 2. **Done: chapters and side messages.** `story.toml` settings, chapter splitting, same-day
    recaps, side messages placed between main-chat messages, chapter stats, and `outline`.
-   Waiting on the user's real-data outline to confirm the 5-hour rule.
 3. **Done: the book.** `telegram-story book` writes a local website: cover and
    contents, one page per chapter with stats, recap, margin notes, day and pause dividers,
-   media, dark mode and print styles. Still to do: a list of noisy side chats to skip.
+   media, dark mode and print styles.
 4. **Done: PDF.** `print.html`: cover, contents and every chapter on one page, with print
    styles for A5 pages, page numbers and chapter breaks.
+
+Next: the user runs it on their real exports, to confirm the 5-hour rule and the look. Then,
+if needed, a list of noisy side chats to skip.
 
 Later, only when the user asks: naming deleted accounts by hand, reading a side chat in
 full, groups.
@@ -120,7 +122,7 @@ full, groups.
   the browser can't print its own header and footer (which show the file's location).
 - `docs/book-chapter.png`: README screenshot of the fake book. Retake it from the fake data
   only.
-  In `story.py`, reading from the exports is kept apart from the pure functions
+- In `story.py`, reading from the exports is kept apart from the pure functions
   (`split_chapters`, `assemble`, `arrange`, `chapter_stats`), which tests call on hand-made
   messages.
 - `story.example.toml`: the documented settings template. `fixtures/story.toml` points at the

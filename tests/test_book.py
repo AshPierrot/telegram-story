@@ -12,7 +12,7 @@ from telegram_story.settings import Settings, SettingsError, load_settings
 from telegram_story.story import Story, assemble, build_story, split_chapters
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
-TZ = ZoneInfo("Asia/Tashkent")
+TZ = ZoneInfo("Asia/Karachi")
 H = 3600
 
 
@@ -25,7 +25,7 @@ def book(tmp_path_factory) -> Path:
 
 
 def page(book: Path, n: int) -> str:
-    return (book / "chapters" / f"{n:04d}.html").read_text()
+    return (book / "chapters" / f"{n:04d}.html").read_text(encoding="utf-8")
 
 
 def message_blocks(html: str) -> list[str]:
@@ -56,7 +56,7 @@ def test_writes_index_chapters_assets_and_media(book):
 def test_nothing_loads_from_the_internet(book):
     for path in book.rglob("*"):
         if path.suffix in (".html", ".css", ".js"):
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
             assert "http://" not in text and "https://" not in text, path
             if path.suffix == ".html":
                 assert "Content-Security-Policy" in text and "connect-src 'none'" in text
@@ -109,7 +109,7 @@ def test_media(book):
 
 
 def test_whole_book_page_for_printing(book):
-    html = (book / "print.html").read_text()
+    html = (book / "print.html").read_text(encoding="utf-8")
     chapters = re.findall(r'<article class="chapter[^"]*" id="chapter-(\d+)"', html)
     assert chapters == ["1", "2", "3", "4"]
     assert re.findall(r'href="#chapter-(\d+)"', html) == chapters  # the contents
@@ -117,7 +117,7 @@ def test_whole_book_page_for_printing(book):
     srcs = re.findall(r'src="(media/[^"]+)"', html)
     assert srcs and all((book / unquote(s)).is_file() for s in srcs)
     # Nothing in the book links to a file: in a saved PDF, a link carries the file's full path.
-    for text in [html, page(book, 1), page(book, 2), (book / "index.html").read_text()]:
+    for text in [html, page(book, 1), page(book, 2), (book / "index.html").read_text(encoding="utf-8")]:
         assert not re.search(r'href="[^"#]*media/', text)
 
 
@@ -137,7 +137,7 @@ def test_navigation(book):
     ch1, ch4 = page(book, 1), page(book, 4)
     assert '<link rel="next" href="0002.html">' in ch1 and 'rel="prev"' not in ch1
     assert '<link rel="prev" href="0003.html">' in ch4 and "The end" in ch4
-    index = (book / "index.html").read_text()
+    index = (book / "index.html").read_text(encoding="utf-8")
     assert index.count('<li id="ch') == 4
     assert 'href="chapters/0002.html"' in index and 'title="Opens with a recap"' in index
 
@@ -145,14 +145,14 @@ def test_navigation(book):
 def test_rebuilding_removes_what_the_last_build_left_behind(book, tmp_path):
     stale = [book / "chapters" / "0005.html", book / "media" / "photos" / "old.jpg"]
     for path in stale:
-        path.write_text("an older build")
+        path.write_text("an older build", encoding="utf-8")
     settings = load_settings(FIXTURES / "story.toml")
     write_book(build_story(settings), settings, book)
     assert (book / "chapters" / "0004.html").is_file()
     assert not any(path.exists() for path in stale)
     assert any((book / "media" / "photos").iterdir())
 
-    (tmp_path / "notes.txt").write_text("someone else's folder")
+    (tmp_path / "notes.txt").write_text("someone else's folder", encoding="utf-8")
     with pytest.raises(SettingsError, match="didn't write"):
         write_book(build_story(settings), settings, tmp_path)
     assert [p.name for p in tmp_path.iterdir()] == ["notes.txt"]
@@ -187,7 +187,7 @@ def write(tmp_path: Path, main_msgs: list[Message], side: list[Message] = ()) ->
 def test_message_text_is_escaped(tmp_path):
     out = write(tmp_path, [msg(0, 1, text='<script>alert("hi")</script>'),
                            msg(60, 2, sender="user2", text="<b>bold?</b>")])
-    html = (out / "chapters" / "0001.html").read_text()
+    html = (out / "chapters" / "0001.html").read_text(encoding="utf-8")
     assert "<script>alert" not in html and "&lt;script&gt;alert" in html
     assert "&lt;b&gt;bold?&lt;/b&gt;" in html
 
@@ -195,9 +195,9 @@ def test_message_text_is_escaped(tmp_path):
 def test_long_meanwhile_folds_up(tmp_path):
     side = [msg(100 + i, 10 + i, chat=2, text=f"side {i}") for i in range(FOLD_AFTER + 1)]
     out = write(tmp_path, [msg(0, 1), msg(3000, 100, sender="user2")], side)
-    html = (out / "chapters" / "0001.html").read_text()
+    html = (out / "chapters" / "0001.html").read_text(encoding="utf-8")
     assert f"<summary>Meanwhile · {FOLD_AFTER + 1} messages in 1 chat</summary>" in html
-    whole = (out / "print.html").read_text()
+    whole = (out / "print.html").read_text(encoding="utf-8")
     assert "side 6" in whole and "<details>" not in whole  # nothing folded in print
 
 
@@ -206,6 +206,6 @@ def test_media_outside_the_export_is_never_linked(tmp_path):
     secret.write_bytes(b"not for the book")
     escape = Media(kind="photo", path="../secret.jpg")
     out = write(tmp_path, [msg(0, 1, media=escape)])
-    html = (out / "chapters" / "0001.html").read_text()
+    html = (out / "chapters" / "0001.html").read_text(encoding="utf-8")
     assert "secret.jpg" not in html and "📷 Photo (file missing)" in html
     assert not (out / "media").exists() or not list((out / "media").rglob("*.jpg"))

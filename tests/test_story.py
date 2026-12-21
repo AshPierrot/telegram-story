@@ -11,10 +11,10 @@ from telegram_story.cli import main
 from telegram_story.model import Message
 from telegram_story.settings import SettingsError, load_settings
 from telegram_story.story import (
-    StoryError, arrange, assemble, build_story, chapter_counts, split_chapters)
+    StoryError, arrange, assemble, build_story, chapter_counts, chapter_stats, split_chapters)
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
-TASHKENT = ZoneInfo("Asia/Tashkent")
+ZONE = ZoneInfo("Asia/Karachi")  # UTC+5, like the fake story
 H = 3600
 
 
@@ -84,7 +84,6 @@ def test_chapter_stats(story):
     s = story.chapters[0].stats
     assert (s.messages, s.from_you, s.from_them) == (16, 8, 8)
     assert (s.calls, s.call_seconds) == (1, 300)
-    assert s.days == 2
     assert s.media == {"photo": 1, "voice_message": 1}
     assert s.longest_reply_them == 4 * H + 29 * 60  # after the call, until "are you still up?"
     assert s.longest_reply_you == 1 * H + 10 * 60  # "are you still up?" → "yes"
@@ -96,9 +95,9 @@ def test_chapter_stats(story):
 def test_owner_is_inferred_when_account_information_is_missing(tmp_path):
     shutil.copytree(FIXTURES, tmp_path, dirs_exist_ok=True)
     result = tmp_path / "full_export" / "result.json"
-    data = json.loads(result.read_text())
+    data = json.loads(result.read_text(encoding="utf-8"))
     del data["personal_information"]
-    result.write_text(json.dumps(data))
+    result.write_text(json.dumps(data), encoding="utf-8")
     story = build_story(load_settings(tmp_path / "story.toml"))
     assert story.owner == f"user{fake.ME.id}"
 
@@ -146,10 +145,19 @@ def test_same_second_is_ordered_by_message_id():
     assert lead_in == (before,) and moments[0].meanwhile == (after,)
 
 
+def test_a_missed_call_is_not_time_on_the_phone():
+    call = Message(chat_id=1, id=1, ts=0, sender="user1", sender_name=None, text="",
+                   is_service=True, action="phone_call", call_duration=60)
+    missed = Message(chat_id=1, id=2, ts=600, sender="user2", sender_name=None, text="",
+                     is_service=True, action="phone_call")
+    s = chapter_stats([call, missed], (), (), "user1", ZONE)
+    assert (s.calls, s.call_seconds, s.messages) == (1, 60, 0)
+
+
 def test_overlapping_windows_give_a_side_message_to_the_closer_chapter():
     groups = [[msg(0, 1)], [msg(6 * H, 2)]]
     near_first, near_second = msg(2 * H, 3, chat=2), msg(4 * H, 4, chat=2)
-    chapters = assemble(groups, [near_first, near_second], "user1", TASHKENT,
+    chapters = assemble(groups, [near_first, near_second], "user1", ZONE,
                         recap_messages=2, margin=4 * H)
     assert chapters[0].side == [near_first]
     assert chapters[1].side == [near_second]
@@ -160,13 +168,13 @@ def test_overlapping_windows_give_a_side_message_to_the_closer_chapter():
 
 def write_settings(tmp_path: Path, text: str) -> Path:
     path = tmp_path / "story.toml"
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
     return path
 
 
 def test_example_settings_load():
     s = load_settings(Path(__file__).parent.parent / "story.example.toml")
-    assert s.zone.key == "Asia/Tashkent" and s.gap_seconds == 5 * H and s.recap_messages == 2
+    assert s.zone.key == "Europe/London" and s.gap_seconds == 5 * H and s.recap_messages == 2
 
 
 def test_paths_are_relative_to_the_settings_file_and_defaults_apply(tmp_path):
@@ -184,6 +192,8 @@ def test_paths_are_relative_to_the_settings_file_and_defaults_apply(tmp_path):
     ('[exports]\nfull = "a"\nmain = "b"\n[time]\nzone = "UTC"\n[chapters]\ngap_hours = 0\n',
      "more than 0"),
     ("not toml at all [", "isn't valid TOML"),
+    ('[exports]\nfull = "a"\nmain = "b"\n[time]\nzone = "UTC"\n[chapters]\ngap_hours = "5h"\n',
+     "gap_hours must be a number"),
 ])
 def test_bad_settings(tmp_path, text, error):
     with pytest.raises(SettingsError, match=error):

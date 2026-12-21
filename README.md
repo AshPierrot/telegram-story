@@ -162,9 +162,9 @@ It also shows how many chapters other settings would give, so you can pick the o
 how you talk:
 
 ```
-Main chat       32 messages, Thu 1 Sep 2016 – Wed 7 Sep 2016
+Main chat       31 messages, Thu 1 Sep 2016 – Wed 7 Sep 2016
 Chapters        4 on 4 different days · 1 opens with a recap
-  messages      median 6 · largest 17 · 0 with a single message
+  messages      median 6 · largest 16 · 0 with a single message
   length        median 6 h 25 min · longest 19 h 00 min
 Side messages   14 placed, from 4 of 5 private chats
 
@@ -173,7 +173,7 @@ Chapters with other gap settings:
 
 September 2016
       #  starts        ends                length   msgs   you  them  side chats recap  silence before
-      1  Thu  1, 09:00 Fri  2, 04:00  19 h 00 min     17     8     8    10     3
+      1  Thu  1, 09:00 Fri  2, 04:00  19 h 00 min     16     8     8    10     3
       2  Fri  2, 11:10 Fri  2, 23:00  11 h 50 min      7     3     4     2     1     2  7 h 10 min
 ```
 
@@ -228,7 +228,9 @@ video previews are printed; voice and video messages appear as a short note. Sid
 are included, under the message they followed. To leave them out, press "Hide side chats"
 before printing.
 
-Chrome and Edge give the best result. Some other browsers leave out the page numbers.
+Chrome and Edge give the best result. In Firefox or Safari, untick **Headers and footers** in
+the print dialog: otherwise they print the file's location on your computer (and these
+browsers leave out the book's page numbers).
 
 ## Limitations
 

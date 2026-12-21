@@ -204,7 +204,7 @@ full = "full_export"
 main = "main_export"
 
 [time]
-zone = "Asia/Tashkent"  # the fake story is written in UTC+5
+zone = "Asia/Karachi"  # the fake story is written in UTC+5
 
 [chapters]
 gap_hours = 5

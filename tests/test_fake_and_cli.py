@@ -49,17 +49,17 @@ def test_inspect_prints_counts_but_no_content(capsys):
 
 
 def test_inspect_flags_missing_account_info(tmp_path, capsys):
-    data = json.loads((FIXTURES / "full_export" / "result.json").read_text())
+    data = json.loads((FIXTURES / "full_export" / "result.json").read_text(encoding="utf-8"))
     del data["personal_information"]
-    (tmp_path / "result.json").write_text(json.dumps(data))
+    (tmp_path / "result.json").write_text(json.dumps(data), encoding="utf-8")
     assert main(["inspect", str(tmp_path)]) == 0
     assert "MISSING" in capsys.readouterr().out
 
 
 def test_inspect_flags_main_chat_from_another_account(tmp_path, capsys):
-    data = json.loads((FIXTURES / "main_export" / "result.json").read_text())
+    data = json.loads((FIXTURES / "main_export" / "result.json").read_text(encoding="utf-8"))
     data["id"] = 1
-    (tmp_path / "result.json").write_text(json.dumps(data))
+    (tmp_path / "result.json").write_text(json.dumps(data), encoding="utf-8")
     main(["inspect", str(FIXTURES / "full_export"), str(tmp_path)])
     assert "NOT FOUND in the full export" in capsys.readouterr().out
 

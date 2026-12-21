@@ -1,6 +1,8 @@
 # Telegram Story settings.
 # Copy this file to story.toml and fill in your own values. story.toml stays out of git.
-# Paths can be absolute or relative to this file.
+# Paths can be absolute or relative to this file. On Windows, write them with forward slashes
+# (C:/Users/you/Downloads/...) or in single quotes: in double quotes a backslash starts an
+# escape, so "C:\new" would not mean what it says.
 
 [exports]
 # Export 1: all chats, text only (Settings → Advanced → Export Telegram data).
@@ -9,8 +11,9 @@ full = "exports/DataExport_2026-12-21"
 main = "exports/ChatExport_2026-12-21"
 
 [time]
-# The time zone the book shows times in. Use a name like "Europe/London" or "Asia/Tashkent".
-zone = "Asia/Tashkent"
+# The time zone the book shows times in, by its name: "Europe/London", "America/New_York",
+# "Asia/Tokyo" and so on.
+zone = "Europe/London"
 
 [chapters]
 # A silence in the main chat longer than this many hours starts a new chapter.
