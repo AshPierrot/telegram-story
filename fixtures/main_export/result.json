@@ -1,0 +1,500 @@
+{
+ "name": null,
+ "type": "personal_chat",
+ "id": 200000001,
+ "messages": [
+  {
+   "id": 48200,
+   "type": "message",
+   "date": "2016-09-01T05:00:00",
+   "date_unixtime": "1472702400",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "text": "Hi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Hi"
+    }
+   ]
+  },
+  {
+   "id": 48203,
+   "type": "message",
+   "date": "2016-09-01T05:15:00",
+   "date_unixtime": "1472703300",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "Hey! Sorry, just woke up",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Hey! Sorry, just woke up"
+    }
+   ]
+  },
+  {
+   "id": 48204,
+   "type": "message",
+   "date": "2016-09-01T05:16:00",
+   "date_unixtime": "1472703360",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "text": "Good morning :)",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Good morning :)"
+    }
+   ]
+  },
+  {
+   "id": 48205,
+   "type": "message",
+   "date": "2016-09-01T05:20:00",
+   "date_unixtime": "1472703600",
+   "from": null,
+   "from_id": "user200000001",
+   "photo": "photos/photo_1@01-09-2016_05-20-00.jpg",
+   "photo_file_size": 48213,
+   "width": 1280,
+   "height": 960,
+   "text": "look at this view",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "look at this view"
+    }
+   ]
+  },
+  {
+   "id": 48208,
+   "type": "message",
+   "date": "2016-09-01T05:30:00",
+   "date_unixtime": "1472704200",
+   "from": null,
+   "from_id": "user200000001",
+   "file": "voice_messages/audio_2@01-09-2016_05-30-00.ogg",
+   "file_size": 30210,
+   "media_type": "voice_message",
+   "mime_type": "audio/ogg",
+   "duration_seconds": 42,
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 48209,
+   "type": "message",
+   "date": "2016-09-01T05:31:00",
+   "date_unixtime": "1472704260",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "text": "haha you sound so sleepy",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "haha you sound so sleepy"
+    }
+   ]
+  },
+  {
+   "id": 48211,
+   "type": "message",
+   "date": "2016-09-01T09:10:00",
+   "date_unixtime": "1472717400",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "lunch?",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "lunch?"
+    }
+   ]
+  },
+  {
+   "id": 48212,
+   "type": "message",
+   "date": "2016-09-01T09:12:00",
+   "date_unixtime": "1472717520",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "reply_to_message_id": 48211,
+   "text": "can't today, sorry",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "can't today, sorry"
+    }
+   ]
+  },
+  {
+   "id": 48218,
+   "type": "message",
+   "date": "2016-09-01T13:55:00",
+   "date_unixtime": "1472734500",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "text": "free now",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "free now"
+    }
+   ]
+  },
+  {
+   "id": 48219,
+   "type": "message",
+   "date": "2016-09-01T14:00:00",
+   "date_unixtime": "1472734800",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "call?",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "call?"
+    }
+   ]
+  },
+  {
+   "id": 48221,
+   "type": "service",
+   "date": "2016-09-01T14:01:00",
+   "date_unixtime": "1472734860",
+   "actor": "Sam Fake",
+   "actor_id": "user100000001",
+   "action": "phone_call",
+   "duration_seconds": 300,
+   "discard_reason": "hangup",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 48225,
+   "type": "message",
+   "date": "2016-09-01T18:30:00",
+   "date_unixtime": "1472751000",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "are you still up?",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "are you still up?"
+    }
+   ]
+  },
+  {
+   "id": 48226,
+   "type": "message",
+   "date": "2016-09-01T19:40:00",
+   "date_unixtime": "1472755200",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "text": "yes",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "yes"
+    }
+   ]
+  },
+  {
+   "id": 48227,
+   "type": "message",
+   "date": "2016-09-01T20:30:00",
+   "date_unixtime": "1472758200",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "tell me something nobody knows about you",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "tell me something nobody knows about you"
+    }
+   ]
+  },
+  {
+   "id": 48228,
+   "type": "message",
+   "date": "2016-09-01T21:15:00",
+   "date_unixtime": "1472760900",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "text": "I once missed a train because I was reading on the platform. Twice in one week, actually. The second time on purpose.",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "I once missed a train because I was reading on the platform. Twice in one week, actually. The second time on purpose."
+    }
+   ]
+  },
+  {
+   "id": 48229,
+   "type": "message",
+   "date": "2016-09-01T23:55:00",
+   "date_unixtime": "1472770500",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "good night",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "good night"
+    }
+   ]
+  },
+  {
+   "id": 48230,
+   "type": "message",
+   "date": "2016-09-02T00:00:00",
+   "date_unixtime": "1472770800",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "text": "good night 🌙",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "good night 🌙"
+    }
+   ]
+  },
+  {
+   "id": 48234,
+   "type": "message",
+   "date": "2016-09-02T07:10:00",
+   "date_unixtime": "1472796600",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "good morning",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "good morning"
+    }
+   ]
+  },
+  {
+   "id": 48237,
+   "type": "message",
+   "date": "2016-09-02T07:30:00",
+   "date_unixtime": "1472797800",
+   "from": null,
+   "from_id": "user200000001",
+   "file": "round_video_messages/file_3@02-09-2016_07-30-00.mp4",
+   "file_size": 402113,
+   "thumbnail": "round_video_messages/file_3@02-09-2016_07-30-00.mp4_thumb.jpg",
+   "thumbnail_file_size": 4120,
+   "media_type": "video_message",
+   "mime_type": "video/mp4",
+   "duration_seconds": 12,
+   "width": 240,
+   "height": 240,
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 48238,
+   "type": "message",
+   "date": "2016-09-02T07:45:00",
+   "date_unixtime": "1472798700",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "file": "stickers/sticker_4.webp",
+   "file_size": 21004,
+   "thumbnail": "stickers/sticker_4.webp_thumb.jpg",
+   "thumbnail_file_size": 3010,
+   "media_type": "sticker",
+   "sticker_emoji": "😂",
+   "width": 512,
+   "height": 512,
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 48239,
+   "type": "message",
+   "date": "2016-09-02T08:00:00",
+   "date_unixtime": "1472799600",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "see you tonight?",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "see you tonight?"
+    }
+   ]
+  },
+  {
+   "id": 48240,
+   "type": "message",
+   "date": "2016-09-02T12:30:00",
+   "date_unixtime": "1472815800",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "text": "yes, 8pm",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "yes, 8pm"
+    }
+   ]
+  },
+  {
+   "id": 48244,
+   "type": "message",
+   "date": "2016-09-02T19:00:00",
+   "date_unixtime": "1472839200",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "good night",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "good night"
+    }
+   ]
+  },
+  {
+   "id": 48247,
+   "type": "message",
+   "date": "2016-09-03T05:00:00",
+   "date_unixtime": "1472875200",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "text": "morning",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "morning"
+    }
+   ]
+  },
+  {
+   "id": 48248,
+   "type": "message",
+   "date": "2016-09-03T05:05:00",
+   "date_unixtime": "1472875500",
+   "edited": "2016-09-03T05:07:00",
+   "edited_unixtime": "1472875620",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "morning! yesterday was fun",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "morning! yesterday was fun"
+    }
+   ]
+  },
+  {
+   "id": 48249,
+   "type": "message",
+   "date": "2016-09-03T05:06:00",
+   "date_unixtime": "1472875560",
+   "from": null,
+   "from_id": "user200000001",
+   "forwarded_from": "Funny Pics",
+   "text": "a dog that looks like you",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "a dog that looks like you"
+    }
+   ]
+  },
+  {
+   "id": 48250,
+   "type": "message",
+   "date": "2016-09-03T05:10:00",
+   "date_unixtime": "1472875800",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "text": [
+    "Look at ",
+    {
+     "type": "bold",
+     "text": "this"
+    },
+    " later"
+   ],
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Look at "
+    },
+    {
+     "type": "bold",
+     "text": "this"
+    },
+    {
+     "type": "plain",
+     "text": " later"
+    }
+   ]
+  },
+  {
+   "id": 48252,
+   "type": "message",
+   "date": "2016-09-03T06:00:00",
+   "date_unixtime": "1472878800",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "ok",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ok"
+    }
+   ]
+  },
+  {
+   "id": 48291,
+   "type": "message",
+   "date": "2016-09-07T16:00:00",
+   "date_unixtime": "1473260400",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "sorry, been busy",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "sorry, been busy"
+    }
+   ]
+  },
+  {
+   "id": 48293,
+   "type": "message",
+   "date": "2016-09-07T16:05:00",
+   "date_unixtime": "1473260700",
+   "from": "Sam Fake",
+   "from_id": "user100000001",
+   "text": "no worries!",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "no worries!"
+    }
+   ]
+  },
+  {
+   "id": 48294,
+   "type": "message",
+   "date": "2016-09-07T16:30:00",
+   "date_unixtime": "1473262200",
+   "from": null,
+   "from_id": "user200000001",
+   "text": "talk tomorrow",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "talk tomorrow"
+    }
+   ]
+  }
+ ]
+}

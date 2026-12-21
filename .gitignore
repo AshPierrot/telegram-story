@@ -21,6 +21,8 @@ story.toml
 
 # Telegram Desktop export output, in case it lands in the repo by mistake
 result.json
+# ...except the fake exports used for development and tests
+!fixtures/**/result.json
 ChatExport_*/
 DataExport_*/
 

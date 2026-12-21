@@ -1,0 +1,248 @@
+"""Command line: ``telegram-story <command>``."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from collections import Counter
+from collections.abc import Collection
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .model import Chat
+from .reader import FULL, SINGLE_CHAT, ExportFormatError, ExportReader
+
+INSPECT_HEADER = """\
+telegram-story inspect: counts and field names only. No names, IDs or message text,
+so this output is safe to share when asking for help."""
+
+
+@dataclass
+class Summary:
+    """Content-free facts about one export."""
+
+    reader: ExportReader
+    has_owner: bool = False
+    chats: Counter[str] = field(default_factory=Counter)
+    deleted_personal_chats: int = 0
+    messages: int = 0
+    service: int = 0
+    first_ts: int | None = None
+    last_ts: int | None = None
+    media: Counter[str] = field(default_factory=Counter)
+    files_found: int = 0
+    files_missing: int = 0
+    skipped: Counter[str] = field(default_factory=Counter)
+    single_chat: Chat | None = None
+    # chat id -> {message id: timestamp}, for the chats being cross-checked
+    tracked: dict[int, dict[int, int]] = field(default_factory=dict)
+
+
+def summarize(reader: ExportReader, track: Collection[int] = ()) -> Summary:
+    """Read one export. Message IDs and times are kept for chats in ``track`` and for a
+    single-chat export's chat, for the cross-check."""
+    s = Summary(reader)
+    if reader.kind == FULL:
+        s.has_owner = reader.owner_id() is not None
+    progress = _Progress(reader)
+    current: Chat | None = None
+    for item in reader.items():
+        if isinstance(item, Chat):
+            current = item
+            s.chats[item.type] += 1
+            if item.type == "personal_chat" and item.name is None:
+                s.deleted_personal_chats += 1
+            if reader.kind == SINGLE_CHAT:
+                s.single_chat = item
+            if item.id in track or reader.kind == SINGLE_CHAT:
+                s.tracked[item.id] = {}
+            continue
+        msg = item
+        s.messages += 1
+        s.service += msg.is_service
+        s.first_ts = msg.ts if s.first_ts is None else min(s.first_ts, msg.ts)
+        s.last_ts = msg.ts if s.last_ts is None else max(s.last_ts, msg.ts)
+        if msg.media is not None:
+            s.media[msg.media.kind] += 1
+            if msg.media.path is not None:
+                if (reader.folder / msg.media.path).is_file():
+                    s.files_found += 1
+                else:
+                    s.files_missing += 1
+            elif msg.media.skipped is not None:
+                s.skipped[msg.media.skipped] += 1
+        if current is not None and current.id in s.tracked:
+            s.tracked[current.id][msg.id] = msg.ts
+        if s.messages % 5000 == 0:
+            progress.tick()
+    progress.done()
+    return s
+
+
+def cmd_inspect(paths: list[str]) -> int:
+    readers = [ExportReader(p) for p in paths]
+    print(INSPECT_HEADER)
+
+    # Read single-chat exports first (they're small) so the full export can be checked
+    # against them in one pass.
+    summaries: dict[int, Summary] = {}
+    for i, r in enumerate(readers):
+        if r.kind == SINGLE_CHAT:
+            summaries[i] = summarize(r)
+    singles = [s for s in summaries.values() if s.single_chat is not None]
+    track = {s.single_chat.id for s in singles if s.single_chat is not None}
+    for i, r in enumerate(readers):
+        if r.kind == FULL:
+            summaries[i] = summarize(r, track)
+
+    for i, path in enumerate(paths):
+        _print_summary(i + 1, path, summaries[i])
+
+    fulls = [s for s in summaries.values() if s.reader.kind == FULL]
+    if singles and fulls:
+        print("\nCross-check")
+        for single in singles:
+            assert single.single_chat is not None
+            _print_cross_check(single, fulls)
+    return 0
+
+
+def _print_summary(n: int, path: str, s: Summary) -> None:
+    r = s.reader
+    print(f"\n[{n}] {r.folder.name}")  # folder name only: a full path can contain a username
+    if r.kind == FULL:
+        _row("kind", f"full export, {_size(r.size)}")
+        _row("account info", "found" if s.has_owner else
+             "MISSING: export again with \"Account information\" ticked")
+    else:
+        chat_type = s.single_chat.type if s.single_chat else "unknown"
+        _row("kind", f"single chat ({chat_type}), {_size(r.size)}")
+    if r.kind == FULL:
+        _row("chats", _counts(s.chats) or "none")
+        _row("deleted accounts", f"{s.deleted_personal_chats:,} of the personal chats")
+    _row("messages", f"{s.messages:,} (calls and other service messages: {s.service:,})")
+    if s.first_ts is not None and s.last_ts is not None:
+        first, last = _year(s.first_ts), _year(s.last_ts)
+        _row("years", str(first) if first == last else f"{first}–{last}")
+    _row("media", _counts(s.media) or "none")
+    files = [f"{s.files_found:,} in the export"]
+    if s.files_missing:
+        files.append(f"{s.files_missing:,} MISSING on disk")
+    files += [f"{v:,} {k.replace('_', ' ')}" for k, v in s.skipped.most_common()]
+    _row("media files", ", ".join(files))
+    _row("problems", _counts(r.problems) or "none")
+    _row("unused fields", _counts(r.unknown_keys) or "none")
+
+
+def _print_cross_check(single: Summary, fulls: list[Summary]) -> None:
+    assert single.single_chat is not None
+    chat_id = single.single_chat.id
+    mine = single.tracked[chat_id]
+    for full in fulls:
+        theirs = full.tracked.get(chat_id)
+        if theirs is None:
+            _row("main chat", "NOT FOUND in the full export. Is it the same account?")
+            continue
+        both = mine.keys() & theirs.keys()
+        same_time = sum(1 for k in both if mine[k] == theirs[k])
+        _row("main chat", "found in the full export")
+        _row("same messages", f"{same_time:,} of {len(mine):,} match (same ID and time)")
+        if len(mine) - len(both):
+            _row("only in single", f"{len(mine) - len(both):,}")
+        if len(theirs) - len(both):
+            _row("only in full", f"{len(theirs) - len(both):,}")
+        if len(both) - same_time:
+            _row("time differs", f"{len(both) - same_time:,}")
+
+
+def _row(label: str, value: str) -> None:
+    print(f"    {label + ':':<19}{value}")
+
+
+def _counts(c: Counter[str]) -> str:
+    return " · ".join(f"{k} {v:,}" for k, v in c.most_common())
+
+
+def _year(ts: int) -> int:
+    return datetime.fromtimestamp(ts, timezone.utc).year
+
+
+def _size(n: int) -> str:
+    size = float(n)
+    for unit in ("bytes", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            return f"{size:,.0f} {unit}" if unit == "bytes" else f"{size:,.1f} {unit}"
+        size /= 1024
+    return f"{n} bytes"
+
+
+class _Progress:
+    """A one-line progress display on stderr, only when it's a terminal."""
+
+    def __init__(self, reader: ExportReader) -> None:
+        self.reader = reader
+        self.on = sys.stderr.isatty() and reader.size > 20 * 1024 * 1024
+        self.last = 0.0
+
+    def tick(self) -> None:
+        if not self.on or time.monotonic() - self.last < 0.5:
+            return
+        self.last = time.monotonic()
+        pct = 100 * self.reader.bytes_read / max(self.reader.size, 1)
+        print(f"\r  reading {self.reader.file.name}: {pct:4.0f}%", end="", file=sys.stderr)
+
+    def done(self) -> None:
+        if self.on:
+            print("\r" + " " * 60 + "\r", end="", file=sys.stderr)
+
+
+def cmd_make_fake(out: str, filler: int, seed: int) -> int:
+    from .fake import make_fake_exports
+
+    make_fake_exports(Path(out), filler=filler, seed=seed)
+    print(f"Fake exports written to {out}/full_export and {out}/main_export")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="telegram-story",
+        description="Turn one Telegram chat into a book. Runs locally on your Telegram "
+        "Desktop export.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser(
+        "inspect",
+        help="check exports and print counts only (safe to share)",
+        description="Read one or more exports and print a summary with counts and field "
+        "names only. Give the full export and the main chat's export to check that they fit "
+        "together.",
+    )
+    p.add_argument("exports", nargs="+", help="export folder or its result.json")
+
+    p = sub.add_parser("make-fake", help="write fake exports for development and tests")
+    p.add_argument("out", help="folder to write full_export/ and main_export/ into")
+    p.add_argument("--filler", type=int, default=0,
+                   help="extra random messages, to test a large export (default 0)")
+    p.add_argument("--seed", type=int, default=2016)
+
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "inspect":
+            return cmd_inspect(args.exports)
+        if args.command == "make-fake":
+            return cmd_make_fake(args.out, args.filler, args.seed)
+    except (ExportFormatError, FileNotFoundError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nstopped", file=sys.stderr)
+        return 130
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

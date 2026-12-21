@@ -1,0 +1,28 @@
+[project]
+name = "telegram-story"
+version = "0.1.0"
+description = "Turn one Telegram chat into a book, with what was happening in your other chats at the same moments."
+readme = "README.md"
+license = "MIT"
+authors = [
+    { name = "Ash", email = "100144264+AshPierrot@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "ijson>=3.6.0",
+]
+
+[project.scripts]
+telegram-story = "telegram_story.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

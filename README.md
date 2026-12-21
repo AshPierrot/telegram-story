@@ -3,8 +3,8 @@
 Turn one Telegram chat into a book, with what was happening in your other chats at the same
 moments.
 
-> **Status: early planning.** There's no code yet. The design is below, and the MVP is being
-> built in small steps (see [Roadmap](#roadmap)).
+> **Status: in development.** You can already export your data and check it with the tool.
+> The book itself is being built next.
 
 ## The idea
 
@@ -35,48 +35,111 @@ This tool handles years of private messages, yours and other people's. It's buil
 - **The book stays offline.** The generated pages make no network requests: fonts are bundled,
   with no CDNs and no analytics.
 - **Real data never reaches git.** `.gitignore` keeps exports, settings and generated books out of
-  the repo. Development and tests use fake data in `fixtures/` only.
+  the repo.
 
 The book contains other people's messages too. Keep it private.
 
-## How it will work
+## Requirements
 
-1. **Export your data** with Telegram Desktop (details below). It's Telegram's own feature.
-2. **Find your main chat's ID.** The tool will list your private chats with dates and message
-   counts, or you can turn on Telegram Desktop → Settings → Advanced → Experimental settings →
-   *Show Peer IDs in Profile*.
-3. **Build the book.** The tool reads the export, splits the main chat into chapters, adds the
-   side messages and writes a local website you open in your browser. It can also be saved as
-   a PDF.
+- [Telegram Desktop](https://desktop.telegram.org), to export your data
+- Python 3.12 or newer
+- [uv](https://docs.astral.sh/uv/getting-started/installation/)
+- git
 
-### Exporting your data
+## Install
+
+```
+git clone https://github.com/AshPierrot/telegram-story.git
+cd telegram-story
+uv sync
+```
+
+## 1. Export your data
+
+You need **two exports** from Telegram Desktop. Telegram's full export can't be limited to a
+time period, so one full export with media would download every photo and voice message from
+every chat for all the years you've used Telegram. That can be tens of GB, almost none of it
+needed. So:
+
+- the first export has **all your chats, text only**, which is all the tool needs for the side
+  chats and the statistics;
+- the second has **only your main chat, with its media**.
+
+### Export 1: all chats, text only
 
 Telegram Desktop → **Settings → Advanced → Export Telegram data**:
 
 | Option | Setting | Why |
 |---|---|---|
 | Account information | **On** | Small. Tells the tool which messages are yours. |
-| Personal chats | **On** | Required: your main chat and side chats are here. |
+| Personal chats | **On** | Required: your side chats are here. |
 | Private groups | Optional | Not used yet. |
-| Bot chats, public groups, channels | Off | Not used. |
-| Photos, stickers, voice messages, round video messages | Your choice | Shown in the book if exported. Makes the export bigger and slower. |
-| Video files, files, GIFs | Your choice | Optional. Use the size limit to skip big files. |
-| Contacts list, story archive | Off | Not used. |
-| Active sessions, miscellaneous data | Off | Not used. These hold your devices, IP addresses and account change log. |
-| Format | **Machine-readable JSON** | Required. It's also smaller than HTML. |
+| All media: photos, videos, voice and round video messages, stickers, GIFs, files | **Off** | Otherwise it downloads every chat's media. |
+| Everything else: bot chats, public groups, channels, contacts, stories, active sessions, miscellaneous data | Off | Not used. |
+| Format | **Machine-readable JSON** | Required. |
+
+### Export 2: your main chat, with media
+
+Open your main chat → **⋮ → Export chat history**:
+
+| Option | Setting |
+|---|---|
+| Photos, stickers, voice messages, round video messages | **On**, so they show up in the book |
+| Videos, files, GIFs | Your choice. Use the size limit to skip big files. |
+| Date range | The whole history |
+| Format | **Machine-readable JSON** |
 
 Things to know:
 
 - **Size.** Telegram doesn't show an estimate. Text takes about 0.4 KB per message, so even
-  millions of messages come to a few GB at most. Media adds more.
-- **Waiting period.** Telegram may make you wait up to 24 hours and confirm the export from
+  millions of messages come to a few GB at most.
+- **Waiting period.** Telegram may make you wait up to 24 hours and confirm the full export from
   another device. This is a normal security step.
-- **Where to keep it.** Put the export on an encrypted disk (FileVault on macOS, BitLocker on
-  Windows). Don't put it inside this repo unless it's in the git-ignored `exports/` folder.
+- **Where to keep them.** Put the exports on an encrypted disk (FileVault on macOS, BitLocker on
+  Windows). Don't put them inside this repo unless they're in the git-ignored `exports/` folder.
 
-## The book
+## 2. Check your exports
 
-This is the planned design, and every number in it will be a setting.
+From the `telegram-story` folder, run:
+
+```
+uv run telegram-story inspect <full export folder> <main chat export folder>
+```
+
+To paste a folder's path, you can drag the folder into the terminal window.
+
+The tool only reads the files. It checks that both exports are complete and readable and that
+the main chat is the same in both, then prints a summary like this:
+
+```
+[1] DataExport_2026-12-21
+    kind:              full export, 1.2 GB
+    account info:      found
+    chats:             personal_chat 2,140 · private_group 35 · saved_messages 1
+    messages:          2,345,678 (calls and other service messages: 12,345)
+    ...
+[2] ChatExport_2026-12-21
+    kind:              single chat (personal_chat), 850.3 MB
+    messages:          48,210 (calls and other service messages: 310)
+    media files:       6,532 in the export
+    ...
+Cross-check
+    main chat:         found in the full export
+    same messages:     48,210 of 48,210 match (same ID and time)
+```
+
+The summary has counts only, with no names, IDs or message text, so you can share it when
+asking for help.
+
+Want to try it without your own data first? The repo includes a small fake export:
+
+```
+uv run telegram-story inspect fixtures/full_export fixtures/main_export
+```
+
+## 3. Build the book (coming next)
+
+This part isn't built yet. Every number below will be a setting.
 
 - **Chapters follow the conversation, not the calendar.** A new chapter starts when the main chat
   goes quiet for **more than 5 hours**, so a talk that runs past midnight stays in one piece. If
@@ -88,22 +151,13 @@ This is the planned design, and every number in it will be a setting.
 - **Side messages are margin notes.** Messages from your other private chats that were sent
   during a chapter appear next to the main chat's messages, at the moment they happened. Long
   "meanwhile" stretches fold up. On a phone or in a PDF, they move under the message instead.
-- **One time zone.** All times are shown in the zone you choose,
-  calculated from Telegram's exact UTC timestamps.
-- **Media.** Photos and stickers are shown, and voice and round video messages can be played,
-  if they're in your export.
-- **Made for reading:** book typography, a contents page, and one page per chapter.
-
-To get accurate and complete results without downloading 100 GB of irrelevant data, it is recommended to create two exports:
-
-The first export should contain messages only and cover the entire Telegram chat portfolio. This ensures that side chats and statistics are displayed correctly.
-The second export should include all media to provide a complete picture of the Main chat.
-
-This approach helps collect all relevant data while avoiding the unnecessary complexity of downloading large files across all Telegram data.
-
-The main reason for this approach is that Telegram currently does not allow time-period filters when exporting data. This limitation may be addressed in a future version.
-
-The code already supports working with two separate exports, so no additional steps are required.
+- **One time zone.** All times are shown in the zone you choose, calculated from Telegram's
+  exact UTC timestamps.
+- **Media.** The main chat's photos and stickers are shown, and its voice and round video
+  messages can be played. Side chats come from the text-only export, so their media appears as
+  a short note, like "📷 Photo" or "🎤 Voice message, 0:42".
+- **Made for reading:** book typography, a contents page, and one page per chapter. It can be
+  saved as a PDF.
 
 ## Limitations
 
@@ -116,8 +170,7 @@ The code already supports working with two separate exports, so no additional st
 
 ## Development
 
-Python 3.12+ and [uv](https://docs.astral.sh/uv/). All development and tests use fake data in
-`fixtures/`.
+Run the tests with `uv run pytest`. All development and tests use the fake data in `fixtures/`.
 
 If you open an issue or pull request, **never attach a real export**, a screenshot of real
 messages or a generated book. Use fake data.
