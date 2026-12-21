@@ -3,8 +3,8 @@
 Turn one Telegram chat into a book, with what was happening in your other chats at the same
 moments.
 
-> **Status: in development.** You can already turn your exports into the book. Saving the
-> whole book as one PDF comes next.
+> **Status: the first version works.** Export your data, build the book, read it in your
+> browser or save it as a PDF.
 
 ## The idea
 
@@ -217,10 +217,18 @@ What's in it:
 - **Made for reading:** book typography, a contents page with every chapter, one page per
   chapter, a dark mode that follows your system, and the ← → keys to turn pages.
 
-## 5. Save as PDF (coming next)
+## 5. Save as PDF
 
-Any chapter can already be printed or saved as a PDF from your browser. A single PDF of the
-whole book comes next.
+On the book's cover page, open **The whole book on one page** (`print.html` in the book
+folder). Print it (Ctrl+P, or ⌘P on a Mac) and choose **Save as PDF**.
+
+The PDF is book-sized (A5), with numbered pages. Every chapter starts on a new page, and very
+short ones follow straight on. The contents links jump to the chapters. Photos, stickers and
+video previews are printed; voice and video messages appear as a short note. Side messages
+are included, under the message they followed. To leave them out, press "Hide side chats"
+before printing.
+
+Chrome and Edge give the best result. Some other browsers leave out the page numbers.
 
 ## Limitations
 

@@ -108,6 +108,19 @@ def test_media(book):
         assert (book / unquote(src)).is_file()
 
 
+def test_whole_book_page_for_printing(book):
+    html = (book / "print.html").read_text()
+    chapters = re.findall(r'<article class="chapter[^"]*" id="chapter-(\d+)"', html)
+    assert chapters == ["1", "2", "3", "4"]
+    assert re.findall(r'href="#chapter-(\d+)"', html) == chapters  # the contents
+    assert 'class="chapter small" id="chapter-4"' in html  # too short for a page of its own
+    srcs = re.findall(r'src="(media/[^"]+)"', html)
+    assert srcs and all((book / unquote(s)).is_file() for s in srcs)
+    # Nothing in the book links to a file: in a saved PDF, a link carries the file's full path.
+    for text in [html, page(book, 1), page(book, 2), (book / "index.html").read_text()]:
+        assert not re.search(r'href="[^"#]*media/', text)
+
+
 def test_deleted_side_account_gets_a_numbered_name(book):
     assert '<p class="chat">Deleted account 1</p>' in page(book, 2)
 
@@ -184,6 +197,8 @@ def test_long_meanwhile_folds_up(tmp_path):
     out = write(tmp_path, [msg(0, 1), msg(3000, 100, sender="user2")], side)
     html = (out / "chapters" / "0001.html").read_text()
     assert f"<summary>Meanwhile · {FOLD_AFTER + 1} messages in 1 chat</summary>" in html
+    whole = (out / "print.html").read_text()
+    assert "side 6" in whole and "<details>" not in whole  # nothing folded in print
 
 
 def test_media_outside_the_export_is_never_linked(tmp_path):

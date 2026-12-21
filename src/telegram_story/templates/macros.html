@@ -1,32 +1,37 @@
+{# Pages import these "with context": media paths start from the book's folder, and `root`
+   leads there from the page. Media is shown, never linked: a link in a saved PDF would carry
+   this computer's file paths. Sound and video can't be printed, so they get a print stand-in.
+   `whole` is set on the whole-book page, where nothing is folded. #}
 {% macro media(x) %}
-{% if not x.src %}
+{% set src = root ~ x.src if x.src else None %}
+{% set poster = root ~ x.poster if x.poster else None %}
+{% if not src %}
 <p class="placeholder">{{ x.label }}</p>
 {% elif x.kind == "photo" %}
-<a class="photo" href="{{ x.src }}"><img src="{{ x.src }}" alt="Photo" loading="lazy"{% if x.width %} width="{{ x.width }}" height="{{ x.height }}"{% endif %}></a>
+<span class="photo"><img src="{{ src }}" alt="Photo" loading="lazy"{% if x.width %} width="{{ x.width }}" height="{{ x.height }}"{% endif %}></span>
 {% elif x.kind == "sticker" %}
-{% if x.src.endswith(".webm") %}
-<video class="sticker" src="{{ x.src }}" autoplay loop muted playsinline></video>
-{% elif x.src.endswith(".tgs") %}
+{% if src.endswith(".webm") %}
+<video class="sticker" src="{{ src }}" autoplay loop muted playsinline></video>
+<span class="sticker-emoji print-only">{{ x.emoji or "🙂" }}</span>
+{% elif src.endswith(".tgs") %}
 <span class="sticker-emoji" title="Animated sticker">{{ x.emoji or "🙂" }}</span>
 {% else %}
-<img class="sticker" src="{{ x.src }}" alt="{{ x.label }}" loading="lazy">
+<img class="sticker" src="{{ src }}" alt="{{ x.label }}" loading="lazy">
 {% endif %}
 {% elif x.kind in ("voice_message", "audio_file") %}
-<figure class="audio"><audio controls preload="none" src="{{ x.src }}"></audio><figcaption><a href="{{ x.src }}">{{ x.label }}</a></figcaption></figure>
-{% elif x.kind == "video_message" %}
-<figure class="round"><video controls preload="none" src="{{ x.src }}"{% if x.poster %} poster="{{ x.poster }}"{% endif %}></video><figcaption>{{ x.label }}</figcaption></figure>
-{% elif x.kind == "video_file" %}
-<figure class="video"><video controls preload="none" src="{{ x.src }}"{% if x.poster %} poster="{{ x.poster }}"{% endif %}></video><figcaption>{{ x.label }}</figcaption></figure>
+<figure class="audio"><audio controls preload="none" src="{{ src }}"></audio><figcaption>{{ x.label }}</figcaption></figure>
+{% elif x.kind in ("video_message", "video_file") %}
+<figure class="{{ "round" if x.kind == "video_message" else "video" }}"><video controls preload="none" src="{{ src }}"{% if poster %} poster="{{ poster }}"{% endif %}></video>{% if poster %}<img class="poster print-only" src="{{ poster }}" alt="" loading="lazy">{% endif %}<figcaption>{{ x.label }}</figcaption></figure>
 {% elif x.kind == "animation" %}
-<video class="gif" src="{{ x.src }}" autoplay loop muted playsinline></video>
-{% else %}
-<p class="placeholder"><a href="{{ x.src }}">{{ x.label }}</a></p>
+<video class="gif" src="{{ src }}" autoplay loop muted playsinline></video>
+<p class="placeholder print-only">{{ x.label }}</p>
 {% endif %}
 {% endmacro %}
 
 {% macro side_note(n) %}
 <aside class="side">
-{% if n.folded %}<details><summary>Meanwhile · {{ n.count }} messages in {{ n.chats }} chat{{ "s" if n.chats != 1 }}</summary>{% endif %}
+{% set fold = n.folded and not whole %}
+{% if fold %}<details><summary>Meanwhile · {{ n.count }} messages in {{ n.chats }} chat{{ "s" if n.chats != 1 }}</summary>{% endif %}
 {% for run in n.runs %}
 <div class="run c{{ run.color }}">
 <p class="chat">{{ run.chat }}</p>
@@ -35,7 +40,7 @@
 {% endfor %}
 </div>
 {% endfor %}
-{% if n.folded %}</details>{% endif %}
+{% if fold %}</details>{% endif %}
 </aside>
 {% endmacro %}
 
@@ -52,4 +57,67 @@
 {% if m.text %}<p class="text">{{ m.text }}{% if m.edited %} <span class="edited">edited</span>{% endif %}</p>{% endif %}
 </div>
 </div>
+{% endmacro %}
+
+{% macro chapter_body(ch) %}
+<header class="chapter-head">
+<p class="kicker">Chapter {{ ch.number }} <span class="silence">{{ ch.silence }}</span></p>
+<h1>{{ ch.title }}</h1>
+<p class="subtitle">{{ ch.subtitle }}</p>
+{% if ch.compact %}
+<p class="figures-line">{{ ch.compact }}</p>
+{% else %}
+<dl class="figures">
+{% for value, label in ch.figures %}<div class="figure"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+{% endfor %}
+</dl>
+{% endif %}
+{% if ch.extras and not ch.compact %}<p class="figures-extra">{{ ch.extras }}</p>{% endif %}
+</header>
+{% if ch.recap %}
+<section class="recap" aria-label="Earlier that day">
+<p class="recap-label">Earlier that day</p>
+{% for line in ch.recap %}{{ message(line) }}{% endfor %}
+</section>
+{% endif %}
+<div class="flow">
+{% if ch.lead_in %}<div class="lead">{{ side_note(ch.lead_in) }}</div>{% endif %}
+{% for item in ch.items %}
+{% if item.kind == "divider" %}
+<p class="divider {{ item.style }}">{{ item.label }}</p>
+{% else %}
+{{ message(item) }}
+{% endif %}
+{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro cover(book) %}
+<header class="cover">
+<p class="kicker">A Telegram Story</p>
+<h1>{{ book.title }}</h1>
+<p class="subtitle">{{ book.span }}</p>
+<dl class="figures">
+{% for value, label in book.figures %}<div class="figure"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+{% endfor %}
+</dl>
+</header>
+{% endmacro %}
+
+{# The contents. In the whole-book page its links lead to the chapters further down. #}
+{% macro contents(book, whole=false) %}
+<section class="contents" aria-label="Contents">
+<h2>Contents</h2>
+{% for year in book.years %}
+<h3 class="year">{{ year.year }}</h3>
+{% for month in year.months %}
+<h4 class="month">{{ month.name }}</h4>
+<ol class="toc">
+{% for c in month.chapters %}
+<li id="ch{{ c.number }}"><a href="{{ "#chapter-%d" % c.number if whole else c.href }}"><span class="n">{{ c.number }}</span><span class="when">{{ c.when }}{% if c.recap %} <span class="recap-mark" title="Opens with a recap">↺</span>{% endif %}</span><span class="bar"><i style="width: {{ c.bar }}%"></i></span><span class="count">{{ c.count }}</span><span class="len">{{ c.length }}</span></a></li>
+{% endfor %}
+</ol>
+{% endfor %}
+{% endfor %}
+</section>
 {% endmacro %}

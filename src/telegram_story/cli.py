@@ -194,7 +194,8 @@ def cmd_book(settings_path: str, out: str | None) -> int:
     story = build_story(settings, progress=True)
     index = write_book(story, settings, Path(out) if out else None)
     print(f"Your book is ready: {len(story.chapters):,} chapters.\n"
-          f"Open this file in your browser: {index}")
+          f"Open this file in your browser: {index}\n"
+          f"To save it as a PDF, print {index.parent / 'print.html'} from your browser.")
     return 0
 
 

@@ -204,6 +204,11 @@ class BookWriter:
             self.env.get_template("index.html").render(book=info, root=""),
             encoding="utf-8",
         )
+        # The whole book on one page, for printing and saving as a PDF. It's streamed to disk
+        # chapter by chapter, so a long book never sits in memory as one big string.
+        whole = self.env.get_template("print.html").stream(
+            book=info, root="", whole=True, chapters=(self.chapter_page(c) for c in chapters))
+        whole.dump(str(self.out / "print.html"), encoding="utf-8")
         self._sweep({self._file(c) for c in chapters})
         return index
 
@@ -400,16 +405,16 @@ class BookWriter:
     def _media(self, media: Media) -> MediaView:
         view = MediaView(kind=media.kind, label=_media_label(media), width=media.width,
                          height=media.height, emoji=media.emoji)
-        if media.path:
+        if media.path and media.kind in _SHOWN:
             view.src = self._link_media(media.path)
         if media.thumbnail and media.kind in ("video_message", "video_file"):
             view.poster = self._link_media(media.thumbnail)
-        if media.path and view.src is None:
+        if media.path and media.kind in _SHOWN and view.src is None:
             view.label += " (file missing)"
         return view
 
     def _link_media(self, rel: str) -> str | None:
-        """Hard-link (or copy) one media file into the book. Returns its URL from a chapter."""
+        """Hard-link (or copy) one media file into the book. Returns its URL from the book's folder."""
         src = (self.media_root / rel).resolve()
         if not src.is_relative_to(self.media_root) or not src.is_file():
             return None  # outside the export, or not there
@@ -425,7 +430,7 @@ class BookWriter:
             except OSError:
                 shutil.copy2(src, dst)
         self.linked.add(dst)
-        return "../media/" + quote(rel)
+        return "media/" + quote(rel)  # from the book's folder: pages add their own way there
 
     # ── Index ──
 
@@ -503,6 +508,11 @@ class BookWriter:
         for name in ("Literata.woff2", "Literata-Italic.woff2", "OFL.txt"):
             (dest / "fonts" / name).write_bytes((assets / "fonts" / name).read_bytes())
 
+
+# Media the book shows. Other files (documents and such) are only named, so they aren't
+# brought into the book.
+_SHOWN = {"photo", "sticker", "voice_message", "audio_file", "video_message", "video_file",
+          "animation"}
 
 _MEDIA_WORDS = {
     "photo": ("photo", "photos"),
