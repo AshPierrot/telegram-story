@@ -1,0 +1,41 @@
+# ─── PRIVATE: never commit ────────────────────────────────────────────
+# Real data lives ONLY in these folders. Fake test data goes in fixtures/.
+data/
+exports/
+output/
+
+# Personal settings (main chat ID, names, time zone). A story.example.toml can be tracked.
+story.toml
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Telegram login sessions: a .session file is a key to the account
+*.session
+*.session-journal
+
+# API credentials (api_id / api_hash)
+.env
+.env.*
+!.env.example
+
+# Telegram Desktop export output, in case it lands in the repo by mistake
+result.json
+ChatExport_*/
+DataExport_*/
+
+# Local databases holding real messages
+*.sqlite
+*.sqlite3
+*.db
+
+# ─── Python / tooling ─────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# ─── macOS ────────────────────────────────────────────────────────────
+.DS_Store
