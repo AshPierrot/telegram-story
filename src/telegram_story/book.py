@@ -22,7 +22,7 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 
 from .fmt import DAYS, MONTHS, clock, dur, local, long_date, plural, short_date
 from .model import Chat, Media, Message
-from .settings import Settings
+from .settings import Settings, SettingsError
 from .story import Chapter, Story
 
 FOLD_AFTER = 6  # a "meanwhile" with more side messages than this folds up
@@ -69,6 +69,7 @@ class SideLine:
 class SideRun:
     """Consecutive side messages from one chat."""
 
+    chat_id: int
     chat: str
     color: int
     lines: list[SideLine]
@@ -153,6 +154,9 @@ class TocYear:
 # ── Writing ──────────────────────────────────────────────────────────────────────────────
 
 
+MARKER = ".telegram-story-book"  # marks a folder this tool writes and may clean up
+
+
 def write_book(story: Story, settings: Settings, out_dir: Path | None = None) -> Path:
     """Write the book and return the path of its index.html."""
     return BookWriter(story, settings, out_dir or settings.book_dir).write()
@@ -171,6 +175,7 @@ class BookWriter:
         self.by_id = {m.id: m for c in story.chapters for m in c.messages}
         self.side_labels = self._side_labels()
         self.width = max(4, len(str(len(story.chapters))))
+        self.linked: set[Path] = set()  # media files this build uses
         self.env = Environment(
             loader=PackageLoader("telegram_story", "templates"),
             autoescape=select_autoescape(default=True),
@@ -179,6 +184,7 @@ class BookWriter:
         )
 
     def write(self) -> Path:
+        self._claim_folder()
         (self.out / "chapters").mkdir(parents=True, exist_ok=True)
         self._copy_assets()
         chapters = self.story.chapters
@@ -198,7 +204,37 @@ class BookWriter:
             self.env.get_template("index.html").render(book=info, root=""),
             encoding="utf-8",
         )
+        self._sweep({self._file(c) for c in chapters})
         return index
+
+    def _claim_folder(self) -> None:
+        """Write only into a new or empty folder, or one this tool wrote before."""
+        out = self.out
+        if out.is_dir() and any(out.iterdir()) and not (out / MARKER).is_file():
+            raise SettingsError(
+                f"{out} already has files in it that telegram-story didn't write. "
+                "Choose a new or empty folder for the book (the `out` setting or --out).")
+        out.mkdir(parents=True, exist_ok=True)
+        (out / MARKER).write_text(
+            "Written by telegram-story. Rebuilding the book replaces what is in this folder.\n")
+
+    def _sweep(self, pages: set[str]) -> None:
+        """Remove chapter pages and media from an earlier build that this one didn't write.
+
+        They would still hold old messages, though nothing links to them any more.
+        """
+        for page in (self.out / "chapters").glob("*.html"):
+            if page.name not in pages:
+                page.unlink()
+        media = self.out / "media"
+        if not media.is_dir():
+            return
+        for path in sorted(media.rglob("*"), reverse=True):  # files before their folders
+            if path.is_dir() and not path.is_symlink():
+                if not any(path.iterdir()):
+                    path.rmdir()
+            elif path.resolve() not in self.linked:
+                path.unlink()
 
     # ── Chapter pages ──
 
@@ -302,12 +338,7 @@ class BookWriter:
     def _line(self, m: Message, show_speaker: bool) -> Line:
         mine = m.sender == self.story.owner
         name = self.you if mine else self.them
-        service = None
-        if m.is_service:
-            if m.action == "phone_call":
-                service = "📞 Call" + (f" · {dur(m.call_duration)}" if m.call_duration else "")
-            else:
-                service = SERVICE_TEXT.get(m.action or "", (m.action or "event").replace("_", " "))
+        service = _service_text(m) if m.is_service else None
         reply = None
         if m.reply_to is not None and m.reply_to in self.by_id:
             target = self.by_id[m.reply_to]
@@ -335,13 +366,13 @@ class BookWriter:
                 time=f"{local(s.ts, self.zone):%H:%M}",
                 mine=mine,
                 who=self.you if mine else label,
-                text=s.text if not s.is_service else _side_service(s),
+                text=s.text if not s.is_service else _service_text(s),
                 media=_media_label(s.media) if s.media else None,
             )
-            if runs and runs[-1].chat == label:
+            if runs and runs[-1].chat_id == s.chat_id:
                 runs[-1].lines.append(line)
             else:
-                runs.append(SideRun(label, color, [line]))
+                runs.append(SideRun(s.chat_id, label, color, [line]))
         return SideNote(runs, len(msgs), len({s.chat_id for s in msgs}), len(msgs) > FOLD_AFTER)
 
     def _side_labels(self) -> dict[int, tuple[str, int]]:
@@ -371,7 +402,7 @@ class BookWriter:
                          height=media.height, emoji=media.emoji)
         if media.path:
             view.src = self._link_media(media.path)
-        if media.thumbnail:
+        if media.thumbnail and media.kind in ("video_message", "video_file"):
             view.poster = self._link_media(media.thumbnail)
         if media.path and view.src is None:
             view.label += " (file missing)"
@@ -393,6 +424,7 @@ class BookWriter:
                 os.link(src, dst)
             except OSError:
                 shutil.copy2(src, dst)
+        self.linked.add(dst)
         return "../media/" + quote(rel)
 
     # ── Index ──
@@ -406,7 +438,7 @@ class BookWriter:
             span = long_date(first)
         else:
             span = f"{short_date(first, year=True)} – {short_date(last, year=True)}"
-        biggest = max((len(c.messages) for c in chapters), default=1)
+        biggest = max((c.stats.messages for c in chapters), default=0) or 1
         years: list[TocYear] = []
         for c in chapters:
             d = local(c.stats.start, self.zone)
@@ -420,9 +452,9 @@ class BookWriter:
                 number=c.number,
                 href=f"chapters/{self._file(c)}",
                 when=f"{DAYS[d.weekday()]} {d.day}, {d:%H:%M}",
-                count=f"{len(c.messages):,}",
+                count=f"{c.stats.messages:,}",
                 length=dur(c.stats.length) if c.stats.length >= 60 else "",
-                bar=round(100 * len(c.messages) / biggest, 1),
+                bar=round(100 * c.stats.messages / biggest, 1),
                 recap=bool(c.recap),
             ))
         calls = sum(s.calls for s in stats)
@@ -506,7 +538,7 @@ def _media_label(media: Media | None) -> str:
     }.get(media.kind, media.kind.replace("_", " ").capitalize())
 
 
-def _side_service(m: Message) -> str:
+def _service_text(m: Message) -> str:
     if m.action == "phone_call":
         return "📞 Call" + (f" · {dur(m.call_duration)}" if m.call_duration else "")
     return SERVICE_TEXT.get(m.action or "", (m.action or "event").replace("_", " "))

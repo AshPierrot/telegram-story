@@ -111,6 +111,8 @@ full, groups.
 - The book must stay offline: every page carries a Content Security Policy that blocks network
   access, and there are no external URLs in templates or assets. Tests check both. Media is
   hard-linked or copied from the main export and never linked from outside it.
+- The book writes only into a new or empty folder, or one it marked before with
+  `.telegram-story-book`. A rebuild removes the pages and media the last build left behind.
 - `docs/book-chapter.png`: README screenshot of the fake book. Retake it from the fake data
   only.
   In `story.py`, reading from the exports is kept apart from the pure functions

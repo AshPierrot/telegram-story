@@ -8,7 +8,7 @@ import pytest
 from telegram_story.book import FOLD_AFTER, write_book
 from telegram_story.cli import main
 from telegram_story.model import Chat, Media, Message
-from telegram_story.settings import Settings, load_settings
+from telegram_story.settings import Settings, SettingsError, load_settings
 from telegram_story.story import Story, assemble, build_story, split_chapters
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
@@ -49,7 +49,7 @@ def test_writes_index_chapters_assets_and_media(book):
         assert (book / "assets" / asset).is_file(), asset
     media = sorted(str(p.relative_to(book / "media")) for p in (book / "media").rglob("*")
                    if p.is_file())
-    assert len(media) == 6  # photo, voice, round video + preview, sticker + preview
+    assert len(media) == 5  # photo, voice, round video + preview, sticker
     assert any(m.startswith("photos/") for m in media)
 
 
@@ -129,10 +129,20 @@ def test_navigation(book):
     assert 'href="chapters/0002.html"' in index and 'title="Opens with a recap"' in index
 
 
-def test_rebuilding_over_an_existing_book_works(book):
+def test_rebuilding_removes_what_the_last_build_left_behind(book, tmp_path):
+    stale = [book / "chapters" / "0005.html", book / "media" / "photos" / "old.jpg"]
+    for path in stale:
+        path.write_text("an older build")
     settings = load_settings(FIXTURES / "story.toml")
     write_book(build_story(settings), settings, book)
     assert (book / "chapters" / "0004.html").is_file()
+    assert not any(path.exists() for path in stale)
+    assert any((book / "media" / "photos").iterdir())
+
+    (tmp_path / "notes.txt").write_text("someone else's folder")
+    with pytest.raises(SettingsError, match="didn't write"):
+        write_book(build_story(settings), settings, tmp_path)
+    assert [p.name for p in tmp_path.iterdir()] == ["notes.txt"]
 
 
 def test_book_command(tmp_path, capsys):

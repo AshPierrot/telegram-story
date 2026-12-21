@@ -150,6 +150,18 @@ def test_problems_and_unknown_fields_are_counted_not_fatal(tmp_path):
     assert reader.unknown_keys == {"brand_new_field": 1}
 
 
+def test_reply_to_a_message_in_another_chat_is_not_kept(tmp_path):
+    msg = {"type": "message", "date_unixtime": "1472702400", "from_id": "user7", "text": "x"}
+    path = write(tmp_path, {"name": "X", "type": "personal_chat", "id": 7, "messages": [
+        {**msg, "id": 1},
+        {**msg, "id": 2, "reply_to_message_id": 1},
+        {**msg, "id": 3, "reply_to_message_id": 1, "reply_to_peer_id": "user7"},
+        {**msg, "id": 4, "reply_to_message_id": 1, "reply_to_peer_id": "channel1234"},
+    ]})
+    replies = [m.reply_to for m in ExportReader(path).items() if isinstance(m, Message)]
+    assert replies == [None, 1, 1, None]
+
+
 def test_chat_without_messages_is_still_listed(tmp_path):
     path = write(tmp_path, {"about": "", "chats": {"about": "", "list": [
         {"name": "Empty", "type": "personal_chat", "id": 9}]}})
