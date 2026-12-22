@@ -201,6 +201,12 @@ def test_long_meanwhile_folds_up(tmp_path):
     assert "side 6" in whole and "<details>" not in whole  # nothing folded in print
 
 
+def test_side_message_with_nothing_in_the_export_says_so(tmp_path):
+    out = write(tmp_path, [msg(0, 1), msg(600, 3)], [msg(60, 2, chat=2, text="")])
+    html = (out / "chapters" / "0001.html").read_text(encoding="utf-8")
+    assert '<span class="ph">media not in the export</span>' in html
+
+
 def test_media_outside_the_export_is_never_linked(tmp_path):
     secret = tmp_path / "secret.jpg"
     secret.write_bytes(b"not for the book")
