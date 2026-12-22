@@ -124,7 +124,7 @@ def test_outline_shows_dates_and_counts_but_no_content(capsys):
 
 
 def msg(ts: int, id: int, sender: str = "user1", chat: int = 1, text: str = "x") -> Message:
-    return Message(chat_id=chat, id=id, ts=ts, sender=sender, sender_name=None, text=text)
+    return Message(chat_id=chat, id=id, ts=ts, sender=sender, text=text)
 
 
 def test_gap_of_exactly_the_setting_stays_in_the_chapter():
@@ -146,9 +146,9 @@ def test_same_second_is_ordered_by_message_id():
 
 
 def test_a_missed_call_is_not_time_on_the_phone():
-    call = Message(chat_id=1, id=1, ts=0, sender="user1", sender_name=None, text="",
+    call = Message(chat_id=1, id=1, ts=0, sender="user1", text="",
                    is_service=True, action="phone_call", call_duration=60)
-    missed = Message(chat_id=1, id=2, ts=600, sender="user2", sender_name=None, text="",
+    missed = Message(chat_id=1, id=2, ts=600, sender="user2", text="",
                      is_service=True, action="phone_call")
     s = chapter_stats([call, missed], (), (), "user1", ZONE)
     assert (s.calls, s.call_seconds, s.messages) == (1, 60, 0)

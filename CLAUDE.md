@@ -103,11 +103,11 @@ user then checks it on their real exports, with output that is safe to share.
 4. **Done: PDF.** `print.html`: cover, contents and every chapter on one page, with print
    styles for A5 pages, page numbers and chapter breaks. Long books print in volumes.
 
-Next: the user runs it on their real exports, to confirm the 5-hour rule and the look. Then,
-if needed, a list of noisy side chats to skip.
+**Status: the MVP is done, checked on real exports, and frozen.** Change it only to fix a
+real bug, or when the user asks.
 
-Later, only when the user asks: naming deleted accounts by hand, reading a side chat in
-full, groups.
+Later, only when the user asks: a list of noisy side chats to skip, naming deleted accounts by
+hand, reading a side chat in full, groups.
 
 ## Repo layout
 

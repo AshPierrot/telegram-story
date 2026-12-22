@@ -67,10 +67,8 @@ def test_messages_in_file_order_and_sender_fields():
     main = messages[fake.MAIN.id]
     assert [m.id for m in main] == sorted(m.id for m in main)
     reply = by_text(main, "Hey! Sorry, just woke up")
-    assert reply.sender == f"user{fake.MAIN.id}"
-    assert reply.sender_name is None  # deleted account
-    mine = by_text(main, "Hi")
-    assert mine.sender == f"user{fake.ME.id}" and mine.sender_name == "Sam Fake"
+    assert reply.sender == f"user{fake.MAIN.id}"  # a deleted account keeps its ID
+    assert by_text(main, "Hi").sender == f"user{fake.ME.id}"
 
 
 def test_media_in_main_export_points_to_real_files():

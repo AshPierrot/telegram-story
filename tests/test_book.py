@@ -172,7 +172,7 @@ def test_book_command(tmp_path, capsys):
 
 def msg(ts: int, id: int, sender: str = "user1", chat: int = 9, text: str = "x",
         media: Media | None = None) -> Message:
-    return Message(chat_id=chat, id=id, ts=ts, sender=sender, sender_name=None, text=text,
+    return Message(chat_id=chat, id=id, ts=ts, sender=sender, text=text,
                    media=media)
 
 
