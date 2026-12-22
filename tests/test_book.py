@@ -201,6 +201,7 @@ def test_long_meanwhile_folds_up(tmp_path):
     assert f"<summary>Meanwhile · {FOLD_AFTER + 1} messages in 1 chat</summary>" in html
     whole = (out / "print.html").read_text(encoding="utf-8")
     assert "side 6" in whole and "<details>" not in whole  # nothing folded in print
+    assert '<p class="meanwhile">Meanwhile · 7 messages in 1 chat</p>' in whole
 
 
 def test_side_message_with_nothing_in_the_export_says_so(tmp_path):

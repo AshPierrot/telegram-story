@@ -31,7 +31,8 @@
 {% macro side_note(n) %}
 <aside class="side">
 {% set fold = n.folded and not whole %}
-{% if fold %}<details><summary>Meanwhile · {{ n.count }} messages in {{ n.chats }} chat{{ "s" if n.chats != 1 }}</summary>{% endif %}
+{% set caption %}Meanwhile · {{ n.count }} messages in {{ n.chats }} chat{{ "s" if n.chats != 1 }}{% endset %}
+{% if fold %}<details><summary>{{ caption }}</summary>{% elif n.folded %}<p class="meanwhile">{{ caption }}</p>{% endif %}
 {% for run in n.runs %}
 <div class="run c{{ run.color }}">
 <p class="chat">{{ run.chat }}</p>

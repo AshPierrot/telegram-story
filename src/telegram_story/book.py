@@ -694,7 +694,7 @@ def _front_pages(toc: list[TocYear]) -> int:
 
 
 def _side_rem(note: SideNote) -> float:
-    rem = .8
+    rem = 2.2 if note.folded else .8  # a long note opens with a "Meanwhile" line in print
     for run in note.runs:
         rem += 1.6 + sum(_text_lines(f"00:00 {line.who}: {line.text} {line.media or ''}",
                                      _CHARS_SIDE) * 1.1 for line in run.lines)

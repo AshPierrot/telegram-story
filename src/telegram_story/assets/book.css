@@ -26,8 +26,9 @@
   --accent: #a2452f;
   --you: #2c5d78;
   --them: #a2452f;
-  --c0: #3d7c6b; --c1: #86589a; --c2: #b0651f; --c3: #4a6da6;
-  --c4: #a34a6a; --c5: #687d2b; --c6: #2a8599; --c7: #8b6b3c;
+  /* Side chats. No blues among them, so no chat looks like you. */
+  --c0: #3b7867; --c1: #7b5a9b; --c2: #a5681f; --c3: #557a32;
+  --c4: #a24d6c; --c5: #5f7468; --c6: #874f82; --c7: #8b6b3c;
 
   --serif: "Literata", "Iowan Old Style", "Charter", Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", sans-serif;
@@ -48,8 +49,8 @@
     --accent: #e0947b;
     --you: #8dbad4;
     --them: #e0947b;
-    --c0: #79c2ad; --c1: #c49ad6; --c2: #e3a066; --c3: #8fb0e6;
-    --c4: #e08aa9; --c5: #b2c86c; --c6: #6cc6d9; --c7: #cfab76;
+    --c0: #7fbfac; --c1: #b99bd6; --c2: #dca465; --c3: #a5c47f;
+    --c4: #dd8fac; --c5: #a9bdb0; --c6: #cf9bca; --c7: #cfab76;
   }
 }
 
@@ -350,13 +351,21 @@ audio { display: block; width: 100%; max-width: 21rem; height: 2.2rem; }
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.line .who { font-weight: 600; }
+.line .who { font-weight: 600; color: var(--c, var(--ink)); }
 .line .who::after { content: ":"; }
 .line.mine .who { color: var(--you); }
 .line .ph { font-style: italic; color: var(--muted); }
 .side summary {
   cursor: pointer;
   list-style: none;
+  font-family: var(--sans);
+  font-size: .64rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--accent);
+}
+.side .meanwhile {
+  margin: 0 0 .5rem;
   font-family: var(--sans);
   font-size: .64rem;
   font-weight: 600;
@@ -378,7 +387,26 @@ audio { display: block; width: 100%; max-width: 21rem; height: 2.2rem; }
   margin: .6rem calc(-1 * (var(--side) + var(--gap))) .2rem calc(-1 * var(--gutter));
   border-top: 1px dashed var(--rule);
 }
-body.no-side .side { display: none; }
+body.no-side .side, body.no-side .msg::before { display: none; }
+/* Pointing at a message or at its side note lights up both. */
+@media (hover: hover) {
+  .msg.has-side, .lead > .side { transition: background-color .2s, box-shadow .2s; }
+  .msg.has-side > .side { transition: background-color .2s, box-shadow .2s; }
+  .msg.has-side:hover > .side, .lead:hover > .side {
+    background: var(--hover);
+    box-shadow: 0 0 0 .45rem var(--hover);
+    border-radius: 2px;
+  }
+  /* The message's own highlight starts at the rule along its top and ends a little under
+     its last line. */
+  .msg.has-side:hover {
+    background: var(--hover);
+    box-shadow: 0 .45rem 0 var(--hover);
+    border-radius: 0 0 2px 2px;
+  }
+  .msg.has-side:hover .time { color: var(--ink-soft); }
+  .msg.has-side:hover::before, .msg.has-side:hover + .msg::before { border-top-color: var(--muted); }
+}
 
 /* ── Chapter navigation ─────────────────────────────────────────────────── */
 
