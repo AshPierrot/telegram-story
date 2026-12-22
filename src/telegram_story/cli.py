@@ -28,6 +28,7 @@ class Summary:
     has_owner: bool = False
     chats: Counter[str] = field(default_factory=Counter)
     deleted_personal_chats: int = 0
+    senders: Counter[str] = field(default_factory=Counter)  # personal chats: you, them, unclear
     messages: int = 0
     service: int = 0
     first_ts: int | None = None
@@ -45,8 +46,11 @@ def summarize(reader: ExportReader, track: Collection[int] = ()) -> Summary:
     """Read one export. Message IDs and times are kept for chats in ``track`` and for a
     single-chat export's chat, for the cross-check."""
     s = Summary(reader)
+    owner = None
     if reader.kind == FULL:
-        s.has_owner = reader.owner_id() is not None
+        user_id = reader.owner_id()
+        s.has_owner = user_id is not None
+        owner = f"user{user_id}" if user_id is not None else None
     current: Chat | None = None
     for item in reader.items():
         if isinstance(item, Chat):
@@ -75,6 +79,14 @@ def summarize(reader: ExportReader, track: Collection[int] = ()) -> Summary:
                 s.skipped[msg.media.skipped] += 1
         if current is not None and current.id in s.tracked:
             s.tracked[current.id][msg.id] = msg.ts
+        if owner and current is not None and current.type == "personal_chat" \
+                and not msg.is_service:
+            if msg.sender == owner:
+                s.senders["you"] += 1
+            elif msg.sender == f"user{current.id}":
+                s.senders["them"] += 1
+            else:
+                s.senders["unclear"] += 1
     return s
 
 
@@ -129,6 +141,13 @@ def _print_summary(n: int, s: Summary) -> None:
         files.append(f"{s.files_missing:,} MISSING on disk")
     files += [f"{v:,} {k.replace('_', ' ')}" for k, v in s.skipped.most_common()]
     _row("media files", ", ".join(files))
+    if s.senders:
+        _row("personal chats", f"from you {s.senders['you']:,} · from them "
+             f"{s.senders['them']:,} · sender unclear {s.senders['unclear']:,}")
+    blank = f"{r.blank_messages:,} with no text or media"
+    if r.blank_fields:
+        blank += f"; their fields: {_counts(r.blank_fields)}"
+    _row("empty messages", blank if r.blank_messages else "none")
     _row("problems", _counts(r.problems) or "none")
     _row("unused fields", _counts(r.unknown_keys) or "none")
 

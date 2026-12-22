@@ -63,7 +63,8 @@ reader for a whole side chat, any Telegram API access.
 - **Export format facts** (from Telegram Desktop's `export_output_json.cpp`): `date_unixtime`
   is a string. A media file that wasn't exported keeps its key, with a note in brackets
   instead of a path. Deleted accounts have `"from": null` but keep `from_id`. A single-chat
-  export has the chat object at the root.
+  export has the chat object at the root. Older exports write `from_id` as a bare number
+  (`123`), not `"user123"`: the reader turns both into `"user123"`.
 - **Time:** use only `date_unixtime` / `edited_unixtime`, converted to a configured IANA time
   zone (e.g. `Europe/London`). The export's readable `date` is in the exporting computer's
   local zone: ignore it.
