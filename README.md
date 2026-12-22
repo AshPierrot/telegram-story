@@ -3,8 +3,8 @@
 Turn one Telegram chat into a book, with what was happening in your other chats at the same
 moments.
 
-> **Status: the first version works.** Export your data, build the book, read it in your
-> browser or save it as a PDF.
+> **Recommendation: When exporting from telegram it is better to use Telegram Desktop. Not Telegram app and not Telegram for Mac
+> Only Telegram Desktop version has valid documentantion and format that allows to correctly build side messages.
 
 ## The idea
 
