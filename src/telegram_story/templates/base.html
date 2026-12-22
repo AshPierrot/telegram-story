@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="{{ root }}assets/book.css">
 {% block head %}{% endblock %}
 </head>
-<body>
+<body style="--names: {{ book.names }}rem"{% block attrs %}{% endblock %}>
 {% block body %}{% endblock %}
 <script src="{{ root }}assets/book.js"></script>
 </body>

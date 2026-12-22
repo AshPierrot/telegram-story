@@ -5,17 +5,40 @@
 {% if ch.prev %}<link rel="prev" href="{{ ch.prev.href }}">{% endif %}
 {% if ch.next %}<link rel="next" href="{{ ch.next.href }}">{% endif %}
 {% endblock %}
+{% block attrs %} data-chapter="{{ ch.number }}"{% endblock %}
 {% block body %}
-<nav class="nav">
-<a href="../index.html#ch{{ ch.number }}">← {{ book.title }}</a>
-<span class="where">Chapter {{ ch.number }} of {{ book.total }}</span>
+<nav class="bar" id="top" aria-label="Book">
+<a class="back" href="../index.html#ch{{ ch.number }}" aria-label="Contents"><span>Contents</span></a>
+<div class="flip">
+{% if ch.prev %}<a class="arrow" rel="prev" href="{{ ch.prev.href }}" aria-label="Previous chapter" title="Previous chapter (← key)">←</a>{% else %}<span class="arrow">←</span>{% endif %}
+<span class="where"><span class="word">Chapter </span>{{ ch.number }} of {{ book.total }}<span class="day">{{ ch.day }}</span></span>
+{% if ch.next %}<a class="arrow" rel="next" href="{{ ch.next.href }}" aria-label="Next chapter" title="Next chapter (→ key)">→</a>{% else %}<span class="arrow">→</span>{% endif %}
+</div>
 <button type="button" class="toggle" data-toggle-side>Hide side chats</button>
+<i class="progress" data-progress></i>
 </nav>
 <main class="page">
 {{ chapter_body(ch) }}
-<nav class="pager">
-{% if ch.prev %}<a class="prev" rel="prev" href="{{ ch.prev.href }}"><span>← Chapter {{ ch.prev.number }}</span>{{ ch.prev.title }}</a>{% else %}<span></span>{% endif %}
-{% if ch.next %}<a class="next" rel="next" href="{{ ch.next.href }}"><span>Chapter {{ ch.next.number }} →</span>{{ ch.next.title }}</a>{% else %}<a class="next" href="../index.html"><span>The end</span>Back to the contents</a>{% endif %}
-</nav>
 </main>
+<nav class="pager" aria-label="Chapters" data-pager>
+{% if ch.next %}
+<a class="next" rel="next" href="{{ ch.next.href }}">
+<span class="then">Then {{ ch.next.silence }} of silence</span>
+<strong>{{ ch.next.title }}</strong>
+<span>Chapter {{ ch.next.number }} · {{ ch.next.detail }}</span>
+<span class="onward">Next chapter →</span>
+</a>
+{% else %}
+<a class="next" href="../index.html">
+<span class="then">The last message</span>
+<strong>The end</strong>
+<span class="onward">Back to the cover →</span>
+</a>
+{% endif %}
+<p class="others">
+{% if ch.prev %}<a rel="prev" href="{{ ch.prev.href }}">← Chapter {{ ch.prev.number }}, {{ ch.prev.title }}</a>{% endif %}
+<a href="#top">Start of this chapter</a>
+<a href="../index.html#ch{{ ch.number }}">Contents</a>
+</p>
+</nav>
 {% endblock %}

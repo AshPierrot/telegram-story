@@ -1,4 +1,7 @@
-/* Telegram Story: the book's look. Everything here is local: no web fonts, no CDNs. */
+/* Telegram Story: the book's look. Everything here is local: no web fonts, no CDNs.
+
+   A book printed in two inks, one for each of you: blue is always you, red is always them.
+   Neither is used for anything else. The cover and the foot of every chapter are deep blue. */
 
 @font-face {
   font-family: "Literata";
@@ -17,44 +20,54 @@
 
 :root {
   color-scheme: light dark;  /* native players and scrollbars follow the theme */
-  --paper: #faf7f0;
-  --ink: #29251f;
-  --ink-soft: #4d463c;
-  --muted: #8f8579;
-  --rule: #e7e0d3;
-  --hover: #f1ebe0;
-  --accent: #a2452f;
-  --you: #2c5d78;
-  --them: #a2452f;
+  --paper: #fbfbf9;
+  --ink: #1e2125;
+  --ink-soft: #454b51;
+  --muted: #686e74;
+  --rule: #dddfdf;
+  --hover: #f0f2f1;
+  --cover: #123e63;
+  --cover-ink: #fff;
+  --cover-soft: #bdd2e4;
+  --cover-rule: #3a6184;
+  --you: #1f5f94;
+  --them: #b23f2b;
   /* Side chats. No blues among them, so no chat looks like you. */
   --c0: #3b7867; --c1: #7b5a9b; --c2: #a5681f; --c3: #557a32;
   --c4: #a24d6c; --c5: #5f7468; --c6: #874f82; --c7: #8b6b3c;
 
   --serif: "Literata", "Iowan Old Style", "Charter", Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", sans-serif;
-  --gutter: 3.8rem;   /* the time column */
+  --gutter: 3.8rem;   /* the time column, and the names on a wide screen */
   --measure: 32rem;   /* the main text */
-  --gap: 2.6rem;      /* between the text and the margin notes */
-  --side: 15rem;      /* the margin notes */
+  --gap: 2.4rem;      /* between the text and the margin notes */
+  --side: 15.5rem;    /* the margin notes */
+  --edge: 2rem;       /* the page's own margins */
+  --bar: 3.2rem;      /* the bar at the top */
+  --room: calc(var(--gutter) + var(--measure));
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #1b1916;
-    --ink: #e8e1d4;
-    --ink-soft: #cdc4b4;
-    --muted: #9b9081;
-    --rule: #35312b;
-    --hover: #24211d;
-    --accent: #e0947b;
-    --you: #8dbad4;
-    --them: #e0947b;
+    --paper: #16181a;
+    --ink: #e5e3de;
+    --ink-soft: #c6c6c3;
+    --muted: #979c9f;
+    --rule: #2f3437;
+    --hover: #1f2326;
+    --cover: #0e2f4c;
+    --cover-ink: #f3f6f8;
+    --cover-soft: #a9c3d9;
+    --cover-rule: #2c4f6e;
+    --you: #86b9e2;
+    --them: #ee9a83;
     --c0: #7fbfac; --c1: #b99bd6; --c2: #dca465; --c3: #a5c47f;
     --c4: #dd8fac; --c5: #a9bdb0; --c6: #cf9bca; --c7: #cfab76;
   }
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html { font-size: 112.5%; -webkit-text-size-adjust: 100%; }
 
@@ -69,216 +82,157 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-a { color: inherit; }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }
+button { font: inherit; color: inherit; cursor: pointer; }
 
-.page {
-  max-width: calc(var(--gutter) + var(--measure) + var(--gap) + var(--side) + 4rem);
-  margin: 0 auto;
-  padding: 0 2rem 6rem;
-}
+.page { max-width: calc(var(--room) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
 
-/* ── Top navigation ─────────────────────────────────────────────────────── */
+/* ── The bar at the top: always there, however long the chapter ─────────── */
 
-.nav {
-  display: flex;
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  max-width: calc(var(--gutter) + var(--measure) + var(--gap) + var(--side) + 4rem);
-  margin: 0 auto;
-  padding: 1.1rem 2rem;
+  gap: .6rem;
+  height: var(--bar);
+  padding: 0 var(--edge);
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
   font-family: var(--sans);
-  font-size: .72rem;
-  color: var(--muted);
+  font-size: .78rem;
+  color: var(--ink-soft);
 }
-.nav a { text-decoration: none; }
-.nav a:hover { color: var(--ink); }
+.bar a { text-decoration: none; }
+.bar a:hover, .toggle:hover { color: var(--ink); }
+.bar .back { justify-self: start; padding: .5rem 0; }
+.bar .back::before { content: "☰"; margin-right: .5rem; }
+.flip { display: flex; align-items: center; gap: .3rem; }
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  font-size: 1.05rem;
+}
+a.arrow:hover { background: var(--hover); }
+span.arrow { opacity: .3; }
+.where { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.where .day { margin-left: .8rem; color: var(--muted); }
 .toggle {
-  font: inherit;
-  color: inherit;
+  justify-self: end;
+  padding: .4rem .9rem;
   background: none;
   border: 1px solid var(--rule);
   border-radius: 999px;
-  padding: .3rem .85rem;
-  cursor: pointer;
+  white-space: nowrap;
 }
-.toggle:hover { color: var(--ink); border-color: var(--muted); }
+.toggle:hover { border-color: var(--muted); }
+.progress {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 2px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+}
 
 /* ── Chapter opening ────────────────────────────────────────────────────── */
 
-.chapter-head {
-  max-width: calc(var(--gutter) + var(--measure));
-  padding: 3.2rem 0 0 var(--gutter);
-}
-.kicker {
-  margin: 0;
-  font-family: var(--sans);
-  font-size: .68rem;
-  font-weight: 600;
-  letter-spacing: .2em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-.kicker .silence {
-  margin-left: .7rem;
-  font-family: var(--serif);
-  font-size: .88rem;
-  font-weight: 400;
-  font-style: italic;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--muted);
-}
+.chapter-head { padding: 2.2rem 0 2rem; }
+.kicker { margin: 0; font-size: 1rem; font-weight: 600; }
+.kicker .silence { margin-left: .5rem; font-weight: 400; font-style: italic; color: var(--muted); }
 h1 {
-  margin: .55rem 0 .35rem;
+  margin: .35rem 0 .35rem;
   font-size: 2.35rem;
   font-weight: 450;
-  line-height: 1.15;
+  line-height: 1.12;
   letter-spacing: -.012em;
+  text-wrap: balance;
 }
-.subtitle { margin: 0; font-style: italic; color: var(--muted); }
+.subtitle { margin: 0; color: var(--muted); }
+.figures-line, .figures-extra {
+  margin: .9rem 0 0;
+  font-family: var(--sans);
+  font-size: .76rem;
+  color: var(--muted);
+}
 
-.figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr));
-  gap: 1.1rem 1.6rem;
-  margin: 2rem 0 0;
-  padding: 1.15rem 0;
+/* Figures: a small table of label and value. Your share of the messages is drawn as a bar. */
+.figures { margin: 1.6rem 0 0; font-family: var(--sans); font-size: .76rem; }
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: .3rem 0;
   border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
 }
-.figure { display: flex; flex-direction: column-reverse; }
-.figure dd {
-  margin: 0;
-  font-size: 1.22rem;
-  font-weight: 500;
-  line-height: 1.25;
-  font-variant-numeric: lining-nums tabular-nums;
+.figure dt { color: var(--muted); }
+.figure dt::first-letter { text-transform: uppercase; }
+.figure dd { margin: 0 0 0 auto; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.figure.split::after, .bar-of i {
+  background: linear-gradient(90deg, var(--you) var(--share, 50%), var(--them) var(--share, 50%));
 }
-.figure dt {
-  margin-top: .2rem;
-  font-family: var(--sans);
-  font-size: .6rem;
-  letter-spacing: .09em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.figures-extra {
-  margin: .7rem 0 2.6rem;
-  font-family: var(--sans);
-  font-size: .68rem;
-  letter-spacing: .03em;
-  color: var(--muted);
-}
-.figures + :not(.figures-extra) { margin-top: 2.6rem; }
-.chapter-head > .figures:last-child { margin-bottom: 2.6rem; }
-.figures-line {
-  margin: 1.3rem 0 2.2rem;
-  font-family: var(--sans);
-  font-size: .72rem;
-  letter-spacing: .03em;
-  color: var(--muted);
-}
+.figure.split::after { content: ""; width: 100%; height: 4px; margin: .25rem 0 .2rem; }
 
 /* ── Recap: the last messages before the break ──────────────────────────── */
 
 .recap {
-  max-width: calc(var(--gutter) + var(--measure));
-  margin: 0 0 2.4rem;
-  padding: .9rem 0 .3rem;
+  margin: 0 0 2rem;
+  padding: .8rem 0 .9rem;
   border-top: 1px dashed var(--rule);
   border-bottom: 1px dashed var(--rule);
-  opacity: .6;
+  color: var(--muted);
   font-size: .92rem;
 }
-.recap-label {
-  margin: 0 0 .3rem var(--gutter);
-  font-family: var(--sans);
-  font-size: .6rem;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
+.recap-label { margin: 0 0 .2rem var(--gutter); font-style: italic; }
 
 /* ── The conversation ───────────────────────────────────────────────────── */
 
-.flow { max-width: calc(var(--gutter) + var(--measure)); }
-
-.msg { padding-left: var(--gutter); margin: 0 0 .5rem; }
-.speaker {
-  margin: 1.15rem 0 .1rem;
-  font-family: var(--sans);
-  font-size: .64rem;
-  font-weight: 650;
-  letter-spacing: .13em;
-  text-transform: uppercase;
-  color: var(--them);
-}
+/* On a phone and in print: the name, the message, then what happened meanwhile. */
+.msg { display: flex; flex-direction: column; margin: 0 0 .5rem; padding-left: var(--gutter); }
+.msg > .speaker { order: 1; }
+.msg > .body { order: 2; }
+.msg > .side { order: 3; }
+.speaker { margin: 1.1rem 0 0; font-size: .92rem; font-weight: 650; color: var(--them); }
 .msg.mine .speaker { color: var(--you); }
 .body { position: relative; }
 .time {
   position: absolute;
-  top: .3rem;
+  top: 0;
   left: calc(-1 * var(--gutter));
   width: calc(var(--gutter) - 1rem);
+  line-height: 1.75rem;
   text-align: right;
   font-family: var(--sans);
-  font-size: .66rem;
+  font-size: .72rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.text {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.edited {
-  font-family: var(--sans);
-  font-size: .6rem;
-  letter-spacing: .06em;
-  color: var(--muted);
-}
-.meta, .reply {
-  margin: 0 0 .15rem;
-  font-size: .8rem;
-  color: var(--muted);
-}
+.text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.edited { font-family: var(--sans); font-size: .7rem; color: var(--muted); }
+.meta, .reply { margin: 0 0 .15rem; font-size: .85rem; color: var(--muted); }
 .meta { font-style: italic; }
-.reply {
-  padding-left: .6rem;
-  border-left: 2px solid var(--rule);
-}
-.service-text {
-  margin: 0;
-  font-family: var(--sans);
-  font-size: .78rem;
-  color: var(--muted);
-}
+.reply { padding-left: .6rem; border-left: 2px solid var(--rule); }
+.service-text { margin: 0; font-family: var(--sans); font-size: .8rem; color: var(--muted); }
 
 .divider {
   display: flex;
   align-items: center;
   gap: 1rem;
   margin: 2rem 0 1.2rem var(--gutter);
-  font-family: var(--sans);
-  font-size: .64rem;
-  letter-spacing: .14em;
-  text-transform: uppercase;
   color: var(--muted);
 }
-.divider::before, .divider::after {
-  content: "";
-  flex: 1;
-  border-top: 1px solid var(--rule);
-}
-.divider.day { color: var(--accent); font-weight: 600; }
-.divider.gap {
-  font-family: var(--serif);
-  font-size: .86rem;
-  font-style: italic;
-  letter-spacing: 0;
-  text-transform: none;
-}
+.divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
+.divider.day { color: var(--ink); font-weight: 600; }
+.divider.gap { font-size: .88rem; font-style: italic; }
 .divider.gap::before, .divider.gap::after { border-top-style: dotted; }
 
 /* ── Media ──────────────────────────────────────────────────────────────── */
@@ -299,7 +253,7 @@ figure { margin: .35rem 0 .45rem; }
 figcaption {
   margin-top: .2rem;
   font-family: var(--sans);
-  font-size: .68rem;
+  font-size: .76rem;
   color: var(--muted);
 }
 audio { display: block; width: 100%; max-width: 21rem; height: 2.2rem; }
@@ -319,35 +273,20 @@ audio { display: block; width: 100%; max-width: 21rem; height: 2.2rem; }
   color: var(--muted);
 }
 
-/* ── Side chats, in the margin ──────────────────────────────────────────── */
+/* ── Side chats ─────────────────────────────────────────────────────────── */
 
-.side {
-  float: right;
-  clear: right;
-  width: var(--side);
-  margin: .3rem calc(-1 * (var(--side) + var(--gap))) .9rem 0;
-  font-size: .76rem;
-  line-height: 1.45;
-  color: var(--ink-soft);
-}
+.side { margin: .35rem 0 .75rem; font-size: .8rem; line-height: 1.45; color: var(--ink-soft); }
+.lead .side { margin-left: var(--gutter); }
 .run { border-left: 2px solid var(--c, var(--rule)); padding-left: .65rem; }
 .run + .run { margin-top: .6rem; }
 .c0 { --c: var(--c0); } .c1 { --c: var(--c1); } .c2 { --c: var(--c2); } .c3 { --c: var(--c3); }
 .c4 { --c: var(--c4); } .c5 { --c: var(--c5); } .c6 { --c: var(--c6); } .c7 { --c: var(--c7); }
-.chat {
-  margin: 0 0 .15rem;
-  font-family: var(--sans);
-  font-size: .6rem;
-  font-weight: 650;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--c);
-}
+.chat { margin: 0 0 .1rem; font-family: var(--sans); font-size: .74rem; font-weight: 650; color: var(--c); }
 .line { margin: 0 0 .18rem; overflow-wrap: anywhere; }
 .line .t {
   margin-right: .4rem;
   font-family: var(--sans);
-  font-size: .6rem;
+  font-size: .7rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -355,197 +294,311 @@ audio { display: block; width: 100%; max-width: 21rem; height: 2.2rem; }
 .line .who::after { content: ":"; }
 .line.mine .who { color: var(--you); }
 .line .ph { font-style: italic; color: var(--muted); }
-.side summary {
-  cursor: pointer;
-  list-style: none;
-  font-family: var(--sans);
-  font-size: .64rem;
-  font-weight: 600;
-  letter-spacing: .06em;
-  color: var(--accent);
-}
-.side .meanwhile {
-  margin: 0 0 .5rem;
-  font-family: var(--sans);
-  font-size: .64rem;
-  font-weight: 600;
-  letter-spacing: .06em;
-  color: var(--accent);
-}
+.side summary, .side .meanwhile { font-family: var(--sans); font-size: .74rem; font-weight: 600; }
+.side summary { padding: .15rem 0; cursor: pointer; list-style: none; }
+.side summary:hover { text-decoration: underline; text-underline-offset: .2em; }
 .side summary::-webkit-details-marker { display: none; }
 .side summary::before { content: "▸ "; }
-.side details[open] summary { margin-bottom: .5rem; }
+.side details[open] summary { margin-bottom: .4rem; }
 .side details[open] summary::before { content: "▾ "; }
-.lead { margin: 0; }
-/* The next main-chat message waits until the side note before it has ended, so a note stays
-   beside the two messages it happened between. A faint rule, across the text and the margin,
-   marks where such a stretch starts and ends. */
-.flow > .msg, .flow > .divider { clear: right; }
-.msg.has-side::before, .msg.has-side + .msg::before, .lead + .msg::before {
-  content: "";
-  display: block;
-  margin: .6rem calc(-1 * (var(--side) + var(--gap))) .2rem calc(-1 * var(--gutter));
-  border-top: 1px dashed var(--rule);
-}
-body.no-side .side, body.no-side .msg::before { display: none; }
-/* Pointing at a message or at its side note lights up both. */
-@media (hover: hover) {
-  .msg.has-side, .lead > .side { transition: background-color .2s, box-shadow .2s; }
-  .msg.has-side > .side { transition: background-color .2s, box-shadow .2s; }
-  .msg.has-side:hover > .side, .lead:hover > .side {
-    background: var(--hover);
-    box-shadow: 0 0 0 .45rem var(--hover);
-    border-radius: 2px;
-  }
-  /* The message's own highlight starts at the rule along its top and ends a little under
-     its last line. */
-  .msg.has-side:hover {
-    background: var(--hover);
-    box-shadow: 0 .45rem 0 var(--hover);
-    border-radius: 0 0 2px 2px;
-  }
-  .msg.has-side:hover .time { color: var(--ink-soft); }
-  .msg.has-side:hover::before, .msg.has-side:hover + .msg::before { border-top-color: var(--muted); }
-}
+.side .meanwhile { margin: 0 0 .5rem; }
+body.no-side .side { display: none; }
 
-/* ── Chapter navigation ─────────────────────────────────────────────────── */
+/* ── The foot of a chapter: the silence, then the next one ──────────────── */
 
-.pager {
-  display: flex;
-  justify-content: space-between;
-  gap: 1.5rem;
-  clear: both;
-  max-width: calc(var(--gutter) + var(--measure));
-  margin: 4.5rem 0 0;
-  padding: 1.4rem 0 0 var(--gutter);
-  border-top: 1px solid var(--rule);
-}
-.pager a {
-  display: flex;
-  flex-direction: column;
-  gap: .2rem;
+.pager { margin-top: 5rem; background: var(--cover); color: var(--cover-ink); }
+.pager .next {
+  display: grid;
+  gap: .3rem;
+  padding: 3rem var(--edge) 2.4rem;
+  text-align: center;
   text-decoration: none;
-  font-size: .95rem;
 }
-.pager a span {
-  font-family: var(--sans);
-  font-size: .62rem;
-  font-weight: 600;
-  letter-spacing: .13em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-.pager .next { margin-left: auto; text-align: right; }
-.pager a:hover { color: var(--accent); }
-
-/* ── Cover and contents ─────────────────────────────────────────────────── */
-
-.cover-page { max-width: 46rem; }
-.cover { padding: 6.5rem 0 1rem; }
-.cover h1 { font-size: 3.5rem; font-weight: 400; margin: .7rem 0 .5rem; }
-.cover .subtitle { font-size: 1.1rem; }
-.contents h2 {
-  margin: 3rem 0 .5rem;
-  font-family: var(--sans);
-  font-size: .7rem;
-  letter-spacing: .2em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-.year {
-  margin: 2.2rem 0 .3rem;
-  padding-bottom: .35rem;
-  border-bottom: 1px solid var(--rule);
-  font-size: 1.55rem;
+.pager .next strong {
+  font-size: clamp(1.7rem, 4.5vw, 2.6rem);
   font-weight: 450;
+  line-height: 1.15;
+  letter-spacing: -.012em;
+  text-wrap: balance;
 }
-.month {
-  margin: 1.3rem 0 .3rem;
+.pager .then { font-style: italic; color: var(--cover-soft); }
+.go, .onward {
+  justify-self: center;
+  padding: .65rem 1.3rem;
+  background: var(--cover-ink);
+  border: 0;
+  border-radius: 999px;
+  color: var(--cover);
   font-family: var(--sans);
-  font-size: .64rem;
+  font-size: .85rem;
   font-weight: 600;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--muted);
+  text-decoration: none;
 }
+.onward { margin-top: 1rem; }
+.pager .next:hover .onward, .go:hover { background: var(--cover-soft); }
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .2rem 2rem;
+  margin: 0;
+  padding: .8rem var(--edge) 1.6rem;
+  font-family: var(--sans);
+  font-size: .8rem;
+  color: var(--cover-soft);
+}
+.others a { padding: .5rem 0; }
+.others a:hover { color: var(--cover-ink); }
+
+/* ── The cover ──────────────────────────────────────────────────────────── */
+
+.jacket { padding: clamp(2.2rem, 7vh, 5rem) var(--edge) 1.6rem; background: var(--cover); color: var(--cover-ink); }
+.jacket > * { max-width: 68rem; margin-inline: auto; }
+.jacket h1 {
+  margin: 0;
+  font-size: clamp(2.8rem, 8vw, 5.6rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.jacket .span { margin: .9rem 0 0; font-size: 1.15rem; color: var(--cover-soft); }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1.5rem;
+  margin: 1.8rem 0 0;
+  font-family: var(--sans);
+  font-size: .85rem;
+}
+.jacket .figures { --rule: var(--cover-rule); --muted: var(--cover-soft); --you: #7fc0f5; --them: #ff9d86; }
+
+/* The picture. Each strip is a year (or the whole of a shorter story). */
+.rhythm { margin-top: 2.4rem; --tall: clamp(3.6rem, 21rem / var(--bands), 10rem); }
+.band { position: relative; margin-bottom: .5rem; }
+.band-name { margin: 0; font-size: 1rem; line-height: 1.5; }
+.hours {
+  position: relative;
+  height: var(--tall);
+  background: linear-gradient(var(--cover-rule), var(--cover-rule)) 0 75% / 100% 1px no-repeat;
+  border-block: 1px solid var(--cover-rule);
+  cursor: pointer;
+}
+.hours svg { display: block; width: 100%; height: 100%; }
+.hours path { fill: none; stroke: var(--cover-ink); stroke-width: .84; }
+.hours .l1 { opacity: .38; } .hours .l2 { opacity: .6; } .hours .l3 { opacity: .8; }
+.mark { position: absolute; inset-block: -.35rem; width: 2px; margin-left: -1px; pointer-events: none; }
+.mark { background: var(--cover-ink); }
+/* The reader's place is a pin, the chapter pointed at a plain line. */
+.mark.place::before { content: ""; position: absolute; top: -.3rem; left: -.25rem; width: calc(.5rem + 2px); height: calc(.5rem + 2px); border-radius: 50%; background: inherit; }
+.clock, .ticks { margin: 0; font-family: var(--sans); font-size: .7rem; color: var(--cover-soft); }
+.clock { display: none; }
+.ticks { position: relative; height: 1.4rem; }
+.ticks span { position: absolute; top: .1rem; white-space: nowrap; }
+.ticks i { font-style: normal; }
+.readout { min-height: 3.2em; margin: .4rem 0 0; font-family: var(--sans); font-size: .8rem; color: var(--cover-soft); }
+.readout a { color: var(--cover-ink); }
+
+/* ── Contents ───────────────────────────────────────────────────────────── */
+
+.inside { max-width: calc(68rem + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
+.months {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 1.4rem;
+  margin: 0 calc(-1 * var(--edge));
+  padding: 0 var(--edge);
+  overflow-x: auto;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: .8rem;
+  scrollbar-width: none;
+}
+.months::-webkit-scrollbar { display: none; }
+.months div { display: flex; flex: none; align-items: center; }
+.months a { padding: .75rem .5rem; color: var(--muted); text-decoration: none; }
+.months strong { padding-right: .3rem; }
+.months a:hover { color: var(--ink); }
+.months a.now { color: var(--ink); font-weight: 650; box-shadow: inset 0 -2px var(--ink); }
+.contents, .printing { scroll-margin-top: 3rem; }
+.contents h2, .printing h2 { margin: 2.4rem 0 .3rem; font-size: 1.9rem; font-weight: 450; line-height: 1.2; }
+.key, .printing > p { margin: 0; font-size: .9rem; color: var(--muted); }
+.key .you { color: var(--you); font-weight: 600; }
+.key .them { color: var(--them); font-weight: 600; }
+.year { margin: 2.2rem 0 0; font-size: 1.55rem; font-weight: 450; }
+.month { margin: 1.4rem 0 .3rem; padding-bottom: .3rem; border-bottom: 1px solid var(--rule); font-size: 1.05rem; font-weight: 600; scroll-margin-top: 3.2rem; }
+.month span { margin-left: .5rem; font-family: var(--sans); font-size: .76rem; font-weight: 400; color: var(--muted); }
 .toc { list-style: none; margin: 0; padding: 0; }
+.toc li { scroll-margin-top: 6rem; }
 .toc a {
   display: grid;
-  grid-template-columns: 2.6rem 9.5rem 1fr 3.2rem 6.2rem;
+  grid-template-columns: 2.4rem 8rem minmax(0, 1fr) 2.8rem;
   align-items: center;
-  gap: .9rem;
-  padding: .3rem .5rem;
+  gap: .8rem;
+  margin: 0 -.5rem;
+  padding: .34rem .5rem;
   border-radius: 4px;
   text-decoration: none;
-  font-size: .9rem;
+  font-size: .92rem;
 }
-.toc a:hover { background: var(--hover); }
-.toc li:target a { background: var(--hover); }
+.toc a:hover, .toc li:target a, .toc li.here a { background: var(--hover); }
+.toc li.here .n { color: var(--ink); font-weight: 700; }
+.toc li.here .when::after { content: "You are here"; display: block; font-family: var(--sans); font-size: .72rem; line-height: 1.3; color: var(--muted); }
 .toc .n, .toc .count, .toc .len {
   font-family: var(--sans);
-  font-size: .68rem;
+  font-size: .76rem;
   color: var(--muted);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.toc .bar { height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
-.toc .bar i { display: block; height: 100%; background: var(--accent); opacity: .5; }
+.toc .n { text-align: left; }
+.toc .len { display: none; }
+.bar-of i { display: block; min-width: 3px; height: 6px; }
+.quiet { padding: .3rem 0 .3rem 3.2rem; font-size: .85rem; font-style: italic; color: var(--muted); }
 .recap-mark { color: var(--muted); font-size: .8rem; }
-.whole-book {
-  margin: 1.6rem 0 0;
-  font-family: var(--sans);
-  font-size: .72rem;
-  color: var(--muted);
+.printing { margin-top: 4rem; }
+.volumes { list-style: none; margin: 1rem 0 0; padding: 0; font-size: .85rem; }
+.volumes a {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0 1rem;
+  padding: .5rem 0;
+  border-top: 1px solid var(--rule);
+  text-decoration: none;
 }
-.whole-book a { color: var(--accent); text-decoration: none; }
-.whole-book a:hover { text-decoration: underline; }
-.whole-book p { margin: 0; }
-.volumes { margin: .5rem 0 0; padding-left: 1.4rem; line-height: 1.8; }
-.colophon {
-  margin-top: 5rem;
-  font-family: var(--sans);
-  font-size: .65rem;
-  color: var(--muted);
-}
+.volumes a:hover { background: var(--hover); }
+.volumes span { color: var(--muted); }
+.colophon { margin: 4rem 0 3rem; font-family: var(--sans); font-size: .74rem; color: var(--muted); }
 
 /* ── The whole book on one page (print.html) ────────────────────────────── */
 
 .print-only { display: none; }
+.how { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; max-width: 46rem; margin: 2rem auto 0; padding: 0 var(--edge); font-family: var(--sans); font-size: .8rem; color: var(--muted); }
+.how .go { background: var(--ink); color: var(--paper); }
 .whole .front { max-width: 46rem; margin: 0 auto 4rem; }
-.whole .chapter { padding-top: 2rem; border-top: 1px solid var(--rule); margin-top: 4rem; }
-.whole .chapter-head { padding-top: 1.2rem; }
-.whole > .colophon { padding-left: var(--gutter); }
+.whole .cover { padding-top: 4rem; }
+.whole .cover h1 { font-size: 3.5rem; font-weight: 400; }
+.whole .chapter { padding-top: 2rem; border-top: 1px solid var(--rule); margin-top: 4rem; scroll-margin-top: var(--bar); }
 
-/* ── Narrower screens: margin notes move under their message ────────────── */
+/* ── Phones ─────────────────────────────────────────────────────────────── */
 
-@media (max-width: 66rem) {
-  .msg { display: flex; flex-direction: column; }
-  .msg > .speaker { order: 1; }
-  .msg > .body { order: 2; }
-  .msg > .side { order: 3; }
-  .side {
-    float: none;
-    width: auto;
-    margin: .35rem 0 .75rem;
+@media screen and (max-width: 43.99rem) {
+  html { font-size: 106.25%; }
+  :root { --gutter: 3.1rem; --edge: 1.1rem; }
+  .bar { gap: .2rem; padding-right: .7rem; font-size: .76rem; }
+  .bar .day, .bar .word { display: none; }
+  .flip { gap: 0; }
+  .bar .back { padding: .5rem .8rem .5rem 0; font-size: 1rem; }
+  .bar .back span { display: none; }
+  .bar .back::before { margin: 0; }
+  .toggle { padding: .4rem .7rem; }
+  .chapter-head { padding-top: 2rem; }
+  h1 { font-size: 1.95rem; }
+  .kicker .silence { display: block; margin: 0; }
+  .ticks i { display: none; }
+}
+
+@media screen and (max-width: 24.5rem) {
+  .bar { padding-left: .8rem; padding-right: .5rem; }
+  .arrow { width: 2.1rem; }
+  .toggle { padding: .4rem .5rem; }
+}
+
+/* ── Wider: names move into the gutter, like a play ─────────────────────── */
+
+@media screen and (min-width: 44rem) {
+  body { --gutter: calc(var(--names, 3rem) + 3.7rem); --room: calc(var(--gutter) + var(--measure)); }
+  .msg {
+    display: grid;
+    grid-template-columns: var(--gutter) minmax(0, var(--measure));
+    margin: 0 -.7rem;
+    padding: .2rem .7rem;
   }
-  .lead .side { margin-left: var(--gutter); }
-  .msg.has-side::before, .msg.has-side + .msg::before, .lead + .msg::before { display: none; }
+  .msg.turn { padding-top: .75rem; }
+  .msg > * { grid-column: 2; }
+  .msg > .speaker { grid-column: 1; grid-row: 1; width: var(--names, 3rem); margin: 0; line-height: 1.62rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msg > .body { grid-row: 1; }
+  .time { left: -3.7rem; width: 2.9rem; }
+  .chapter-head { padding-left: var(--gutter); }
+  .chapter-head .figures { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; align-items: start; }
+  .toc a { grid-template-columns: 2.6rem 9rem minmax(0, 1fr) 3rem 6rem; }
+  .toc .len { display: block; }
+  .jacket .figures { font-size: .8rem; }
+  .others { gap: .2rem 2.6rem; }
 }
 
-@media (max-width: 38rem) {
-  html { font-size: 100%; }
-  :root { --gutter: 3.1rem; }
-  .page, .nav { padding-left: 1.1rem; padding-right: 1.1rem; }
-  h1 { font-size: 1.9rem; }
-  .cover h1 { font-size: 2.5rem; }
-  .toc a { grid-template-columns: 2rem 1fr 3rem 2.6rem; }
-  .toc .len { display: none; }
+@media screen and (min-width: 60rem) {
+  /* The cover: title on the left, figures on the right, the picture under both. */
+  .jacket-top { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 4rem; align-items: end; }
+  .jacket .figures { margin: 0; }
+  .band { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) 3rem; }
+  .band .hours, .band .ticks { grid-column: 2; }
+  .band-name { font-size: 1.3rem; line-height: 1.2; }
+  .clock { display: flex; flex-direction: column; grid-column: 3; grid-row: 1; padding-left: .6rem; }
+  .clock span { flex: 1; line-height: 1; }
+  .readout { min-height: 1.7em; margin-left: 4.6rem; }
+  /* The months stay beside the contents. */
+  .inside { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4rem; }
+  .months {
+    display: block;
+    align-self: start;
+    max-height: 100vh;
+    margin: 0;
+    padding: 2.8rem 0 1.5rem;
+    overflow: auto;
+    border: 0;
+  }
+  .months div { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 1rem; }
+  .months strong { grid-column: 1 / -1; font-family: var(--serif); font-size: 1.1rem; font-weight: 500; }
+  .months a { padding: .3rem 0; }
+  .months a.now { box-shadow: none; text-decoration: underline; }
+  .month { scroll-margin-top: 1rem; }
 }
+
+/* ── Widest: side chats sit in the margin, beside the message they follow ── */
+
+@media screen and (min-width: 69rem) {
+  .page { max-width: calc(var(--room) + var(--gap) + var(--side) + 2 * var(--edge)); }
+  body.no-side .page { max-width: calc(var(--room) + 2 * var(--edge)); }
+  body:not(.no-side) .chapter-head { display: grid; grid-template-columns: minmax(0, var(--measure)) var(--side); gap: var(--gap); align-items: end; }
+  body:not(.no-side) .chapter-head .figures { display: block; margin: 0; }
+  body:not(.no-side) .chapter-head .figure { padding: .17rem 0; }
+  .recap { max-width: var(--room); }
+  .divider { max-width: var(--measure); }
+  .msg > .side { grid-column: 3; grid-row: 1; margin: .15rem 0 .3rem var(--gap); width: var(--side); }
+  body:not(.no-side) .flow > .msg { grid-template-columns: var(--gutter) minmax(0, var(--measure)) calc(var(--gap) + var(--side)); }
+  .lead .side { width: var(--side); margin: 0 0 .6rem calc(var(--room) + var(--gap)); }
+  /* A faint rule marks where a stretch with side messages starts and ends. */
+  body:not(.no-side) .msg.has-side,
+  body:not(.no-side) .msg.has-side + .msg,
+  body:not(.no-side) .lead + .msg { border-top: 1px dashed var(--rule); }
+  .msg.has-side { padding-top: .5rem; padding-bottom: .4rem; }
+  .msg:not(.has-side) + .msg.has-side { margin-top: .35rem; }
+  .msg.has-side + .msg, .lead + .msg { padding-top: .5rem; }
+  .msg.has-side.turn, .msg.has-side + .msg.turn { padding-top: .75rem; }
+}
+/* Pointing at a message or at its side note lights up both. */
+@media screen and (hover: hover) {
+  .msg.has-side { transition: background-color .15s; }
+  body:not(.no-side) .msg.has-side:hover { background: var(--hover); }
+}
+.msg.resumed { background: var(--hover); }
 
 /* ── Print and PDF ──────────────────────────────────────────────────────── */
 
 @media print {
-  :root { color-scheme: light; --paper: #fff; --ink: #111; --ink-soft: #333; --rule: #ddd; }
+  :root {
+    color-scheme: light;
+    --paper: #fff; --ink: #111; --ink-soft: #333; --muted: #666; --rule: #ddd;
+    --cover: #fff; --cover-ink: #111; --cover-soft: #555; --cover-rule: #ddd;
+    --you: #1f5f94; --them: #b23f2b;
+    --c0: #3b7867; --c1: #7b5a9b; --c2: #a5681f; --c3: #557a32;
+    --c4: #a24d6c; --c5: #5f7468; --c6: #874f82; --c7: #8b6b3c;
+  }
   /* A book-sized page, numbered at the foot. The cover page has no number. The page fills
      its top and bottom margins itself (empty where nothing should show), which keeps out the
      browser's own headers and footers: those would print the file's location on this computer. */
@@ -557,16 +610,30 @@ body.no-side .side, body.no-side .msg::before { display: none; }
   }
   @page :first { @bottom-center { content: ""; } }
   html { font-size: 9.5pt; }
-  .nav, .pager, .toggle { display: none; }
-  .page { max-width: none; padding: 0; }
-  .chapter-head { padding-top: 0; break-inside: avoid; break-after: avoid; }
-  /* As on phones: the message first, then what happened meanwhile. */
-  .msg { display: flex; flex-direction: column; }
-  .msg > .speaker { order: 1; break-after: avoid; }
-  .msg > .body { order: 2; break-inside: avoid; }
-  .msg > .side { order: 3; }
+  .bar, .pager, .how, .months, .rhythm, .actions, .printing, .key { display: none; }
+  .page, .inside { max-width: none; padding: 0; }
+  .chapter-head { padding: 0 0 2.2rem var(--gutter); break-inside: avoid; break-after: avoid; }
+  /* The figures as a grid across the page. */
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr));
+    gap: 1.1rem 1.6rem;
+    margin-top: 2rem;
+    padding: 1.15rem 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .figure { display: flex; flex-flow: column-reverse; justify-content: flex-end; padding: 0; border: 0; }
+  .figure dt { font-size: .74rem; }
+  .figure dd { margin: 0; font-family: var(--serif); font-size: 1.22rem; font-weight: 500; line-height: 1.25; }
+  .figure.split::after { display: none; }
+  .speaker { margin-top: .8rem; break-after: avoid; }
+  .body { break-inside: avoid; }
+  .side { margin: .2rem 0 .6rem; font-size: .76rem; }
+  .chat, .side .meanwhile { font-size: .64rem; }
   .side .line, .side .chat { break-inside: avoid; break-after: avoid; }
   .side .line { break-after: auto; }
+  .side summary { display: none; }
   .divider { break-after: avoid; }
   .print-only { display: revert; }
   /* The whole book: cover, contents, then every chapter on a new page. Very short chapters
@@ -576,19 +643,10 @@ body.no-side .side, body.no-side .msg::before { display: none; }
   .whole .contents h2 { margin-top: 0; }
   .whole .chapter { break-before: page; border-top: 0; margin-top: 0; padding-top: 0; }
   .whole .chapter.small { break-before: auto; margin-top: 2.2rem; }
-  .toc a { grid-template-columns: 2rem 1fr 3rem 5rem; break-inside: avoid; padding: .15rem 0; }
-  .toc .bar { display: none; }
+  .toc a { grid-template-columns: 2rem 1fr 3rem 5rem; margin: 0; padding: .15rem 0; break-inside: avoid; }
+  .toc .bar-of { display: none; }
+  .toc .len { display: block; }
   .year, .month { break-after: avoid; }
-  .cover-page { max-width: none; }
-  .whole-book { display: none; }
-  .side {
-    float: none;
-    width: auto;
-    margin: .2rem 0 .6rem;
-  }
-  .lead .side { margin-left: var(--gutter); }
-  .msg.has-side::before, .msg.has-side + .msg::before, .lead + .msg::before { display: none; }
-  .side summary { display: none; }
   audio, video { display: none !important; }  /* the print stand-ins show instead */
   .photo img { box-shadow: none; max-height: 16rem; }
   .round .poster { display: block; width: 8rem; height: 8rem; border-radius: 50%; object-fit: cover; }

@@ -7,12 +7,16 @@
 {% if vol.next %}<link rel="next" href="{{ vol.next }}">{% endif %}
 {% endblock %}
 {% block body %}
-<nav class="nav">
-<a href="index.html">← Contents</a>
-<span class="where">{% if several %}Volume {{ vol.number }} of {{ vol.total }}{% else %}The whole book{% endif %}. To save it as a PDF, print this page. In Firefox or Safari, untick "Headers and footers".</span>
-{% if vol.next %}<a href="{{ vol.next }}">Volume {{ vol.number + 1 }} →</a>{% endif %}
+<nav class="bar still" aria-label="Book">
+<a class="back" href="index.html#print" aria-label="Contents"><span>Contents</span></a>
+<div class="flip">
+{% if vol.prev %}<a class="arrow" href="{{ vol.prev }}" aria-label="Previous volume" title="Previous volume">←</a>{% endif %}
+<span class="where">{% if several %}Volume {{ vol.number }} of {{ vol.total }}{% else %}The whole book{% endif %}</span>
+{% if vol.next %}<a class="arrow" href="{{ vol.next }}" aria-label="Next volume" title="Next volume">→</a>{% endif %}
+</div>
 <button type="button" class="toggle" data-toggle-side>Hide side chats</button>
 </nav>
+<p class="how"><button type="button" class="go" data-print>Print or save as PDF</button> <span>In Firefox or Safari, untick "Headers and footers" in the print window.</span></p>
 <main class="page whole">
 <div class="front">
 {{ cover(book, vol) }}

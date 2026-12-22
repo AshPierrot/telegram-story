@@ -1,21 +1,62 @@
 {% extends "base.html" %}
-{% from "macros.html" import cover, contents with context %}
+{% from "macros.html" import contents, figures with context %}
+{% block attrs %} data-index{% endblock %}
 {% block body %}
-<main class="page cover-page">
-{{ cover(book) }}
+<header class="jacket">
+<div class="jacket-top">
+<div>
+<h1>{{ book.title }}</h1>
+<p class="span">{{ book.span }}</p>
+{# The script shows "Continue" once there is a place to go back to. #}
+<p class="actions">
+<a class="go" data-continue hidden></a>
+<a class="go" data-start href="{{ book.first }}">Start reading</a>
+<a href="#contents">Contents</a>
+<a href="#print">Print or save as PDF</a>
+</p>
+</div>
+{{ figures(book.figures) }}
+</div>
+<div class="rhythm" style="--bands: {{ book.bands|length }}" data-rhythm>
+{% for b in book.bands %}
+<div class="band">
+<p class="band-name">{{ b.name }}</p>
+<div class="hours" data-day="{{ b.day }}" data-days="{{ b.days }}">
+<svg viewBox="0 0 {{ b.days }} 24" preserveAspectRatio="none" aria-hidden="true">
+{% for d in b.levels %}{% if d %}<path class="l{{ loop.index }}" d="{{ d }}"/>{% endif %}{% endfor %}
+
+</svg>
+<i class="mark place" hidden></i><i class="mark pick" hidden></i>
+</div>
+{% if loop.first %}<p class="clock" aria-hidden="true"><span>06:00</span><span>12:00</span><span>18:00</span><span>00:00</span></p>{% endif %}
+<p class="ticks" aria-hidden="true">{% for t in b.ticks %}<span style="left: {{ t.left }}%">{{ t.text }}{% if t.rest %}<i>{{ t.rest }}</i>{% endif %}</span>{% endfor %}</p>
+</div>
+{% endfor %}
+<p class="readout" data-readout>Every hour you talked. Each column is a day, from morning at the top to late night at the bottom. Choose one to open its chapter.</p>
+</div>
+</header>
+<main class="inside">
+<nav class="months" aria-label="Months">
+{% for year in book.years %}
+<div><strong>{{ year.year }}</strong>{% for month in year.months %}<a href="#{{ month.id }}">{{ month.name[:3] }}</a>{% endfor %}</div>
+{% endfor %}
+</nav>
+<div class="lists">
+{{ contents(book.years) }}
+<section class="printing" id="print">
+<h2>Print or save as PDF</h2>
 {% if volumes|length == 1 %}
-<p class="whole-book"><a href="{{ volumes[0].file }}">The whole book on one page</a>, to print or save as a PDF</p>
+<p><a href="{{ volumes[0].file }}">The whole book on one page</a>, about {{ volumes[0].pages }} pages in print.</p>
 {% else %}
-<div class="whole-book">
-<p>To print or save as a PDF, the book comes in {{ volumes|length }} volumes:</p>
+<p>The book is too long for a browser to print at once, so it comes in {{ volumes|length }} volumes.</p>
 <ol class="volumes">
 {% for v in volumes %}
-<li><a href="{{ v.file }}">Volume {{ v.number }}</a> · {{ v.span }} · chapters {{ v.chapters[0].number }}–{{ v.chapters[-1].number }} · about {{ v.pages }} pages</li>
+<li><a href="{{ v.file }}"><strong>Volume {{ v.number }}</strong><span>{{ v.span }}</span><span>Chapters {{ v.chapters[0].number }}–{{ v.chapters[-1].number }}</span><span>About {{ v.pages }} pages</span></a></li>
 {% endfor %}
 </ol>
-</div>
 {% endif %}
-{{ contents(book.years) }}
+</section>
 <footer class="colophon">Made with Telegram Story on your own computer. Set in Literata.</footer>
+</div>
 </main>
 {% endblock %}

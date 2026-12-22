@@ -78,6 +78,17 @@ reader for a whole side chat, any Telegram API access.
   between chapters.
 - **Chapter stats:** time span, messages (you / them), side messages and side chats, longest wait
   for a reply, busiest hour, and so on. Small chapters get a one-line summary.
+- **Look:** a book printed in two inks. Blue is always the user, red is always the other person,
+  and neither is used for anything else (links and buttons are ink-coloured). Side chats have
+  their own colours, with no blues. The cover and the foot of each chapter are deep blue. Small
+  text stays readable: sentence case, no pale grey.
+- **Cover:** its picture shows every hour with messages, one column per day (a day runs from
+  6:00 to 6:00, so nights stay whole), one strip per calendar year, or a single strip for a story of
+  up to a year. Pointing at it names the nearest chapter and a click opens it. Then the
+  contents with a list of months beside them, and the print volumes last.
+- **Getting around:** the bar at the top stays in view (contents, previous, next, side chats),
+  and the foot of a chapter shows the silence that follows and the next chapter. The browser's
+  local storage remembers the place (a chapter and message number, never text) for "Continue".
 - **Output:** a static local website styled like a book. `print.html` holds the whole book on
   one page; the browser's "Save as PDF" turns it into an A5 book with numbered pages. A book
   over about 300 pages prints in volumes instead (`print-01.html`, `print-02.html`…), cut
@@ -126,6 +137,8 @@ hand, reading a side chat in full, groups.
 - A saved PDF must not carry this computer's file paths. Pages never link to media, the book
   script removes other links while printing, and the print styles fill the page margins so
   the browser can't print its own header and footer (which show the file's location).
+- `book.css` starts from the narrow layout, which phones and print share. Wider screens add to
+  it inside `@media screen`: names in the gutter, then side chats in the margin.
 - `docs/book-chapter.png`: README screenshot of the fake book. Retake it from the fake data
   only.
 - In `story.py`, reading from the exports is kept apart from the pure functions

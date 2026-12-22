@@ -28,6 +28,13 @@
 {% endif %}
 {% endmacro %}
 
+{% macro figures(list) %}
+<dl class="figures">
+{% for f in list %}<div class="figure{% if f.share is not none %} split" style="--share: {{ f.share }}%{% endif %}"><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
+{% endfor %}
+</dl>
+{% endmacro %}
+
 {% macro side_note(n) %}
 <aside class="side">
 {% set fold = n.folded and not whole %}
@@ -46,7 +53,7 @@
 {% endmacro %}
 
 {% macro message(m) %}
-<div class="msg{% if m.mine %} mine{% endif %}{% if m.service %} service{% endif %}{% if m.side %} has-side{% endif %}">
+<div class="msg{% if m.speaker %} turn{% endif %}{% if m.mine %} mine{% endif %}{% if m.service %} service{% endif %}{% if m.side %} has-side{% endif %}">
 {% if m.side %}{{ side_note(m.side) }}{% endif %}
 {% if m.speaker %}<p class="speaker">{{ m.speaker }}</p>{% endif %}
 <div class="body">
@@ -62,18 +69,20 @@
 
 {% macro chapter_body(ch) %}
 <header class="chapter-head">
+<div class="opening">
 <p class="kicker">Chapter {{ ch.number }} <span class="silence">{{ ch.silence }}</span></p>
 <h1>{{ ch.title }}</h1>
 <p class="subtitle">{{ ch.subtitle }}</p>
-{% if ch.compact %}
-<p class="figures-line">{{ ch.compact }}</p>
-{% else %}
-<dl class="figures">
-{% for value, label in ch.figures %}<div class="figure"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
-{% endfor %}
-</dl>
+{% if ch.compact %}<p class="figures-line">{{ ch.compact }}</p>{% endif %}
+
+</div>
+{% if not ch.compact %}
+<div class="stats">
+{{ figures(ch.figures) }}
+{% if ch.extras %}<p class="figures-extra">{{ ch.extras }}</p>{% endif %}
+
+</div>
 {% endif %}
-{% if ch.extras and not ch.compact %}<p class="figures-extra">{{ ch.extras }}</p>{% endif %}
 </header>
 {% if ch.recap %}
 <section class="recap" aria-label="Earlier that day">
@@ -100,25 +109,25 @@
 <h1>{{ book.title }}</h1>
 <p class="subtitle">{{ vol.span if vol else book.span }}</p>
 {% if not vol or vol.number == 1 %}
-<dl class="figures">
-{% for value, label in book.figures %}<div class="figure"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
-{% endfor %}
-</dl>
+{{ figures(book.figures) }}
 {% endif %}
 </header>
 {% endmacro %}
 
 {# The contents. In a print volume its links lead to the chapters further down. #}
 {% macro contents(years, whole=false) %}
-<section class="contents" aria-label="Contents">
+<section class="contents" id="contents">
 <h2>Contents</h2>
+{% if not whole %}<p class="key">The bars show how many messages each chapter has: <span class="you">{{ book.you }}</span> and <span class="them">{{ book.them }}</span>.</p>{% endif %}
+
 {% for year in years %}
 <h3 class="year">{{ year.year }}</h3>
 {% for month in year.months %}
-<h4 class="month">{{ month.name }}</h4>
+<h4 class="month"{% if not whole %} id="{{ month.id }}"{% endif %}>{{ month.name }}{% if not whole %} <span>{{ month.chapters|length }} chapter{{ "s" if month.chapters|length != 1 }}, {{ "{:,}".format(month.messages) }} message{{ "s" if month.messages != 1 }}</span>{% endif %}</h4>
 <ol class="toc">
 {% for c in month.chapters %}
-<li id="ch{{ c.number }}"><a href="{{ "#chapter-%d" % c.number if whole else c.href }}"><span class="n">{{ c.number }}</span><span class="when">{{ c.when }}{% if c.recap %} <span class="recap-mark" title="Opens with a recap">↺</span>{% endif %}</span><span class="bar"><i style="width: {{ c.bar }}%"></i></span><span class="count">{{ c.count }}</span><span class="len">{{ c.length }}</span></a></li>
+{% if c.quiet and not whole %}<li class="quiet">{{ c.quiet }} of silence</li>{% endif %}
+<li id="ch{{ c.number }}"{% if not whole %} data-title="{{ c.title }}" data-start="{{ c.start }}" data-end="{{ c.end }}"{% endif %}><a href="{{ "#chapter-%d" % c.number if whole else c.href }}"><span class="n">{{ c.number }}</span><span class="when">{{ c.when }}{% if c.recap %} <span class="recap-mark" title="Opens with a recap">↺</span>{% endif %}</span><span class="bar-of"><i style="width: {{ c.bar }}%{% if c.share is not none %}; --share: {{ c.share }}%{% endif %}"></i></span><span class="count">{{ c.count }}</span><span class="len">{{ c.length }}</span></a></li>
 {% endfor %}
 </ol>
 {% endfor %}

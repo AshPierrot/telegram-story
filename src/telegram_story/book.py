@@ -15,8 +15,10 @@ from __future__ import annotations
 import math
 import os
 import shutil
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
 from importlib.resources import files
 from pathlib import Path
 from urllib.parse import quote
@@ -33,6 +35,8 @@ PRINT_PAGES = 300  # a book longer than this many A5 pages prints in volumes of 
 GAP_MARK = 60 * 60  # a pause this long inside a chapter gets a "… later" line
 REGROUP = 10 * 60  # repeat the speaker's name after a pause this long
 SIDE_COLORS = 8
+DAY_STARTS = 6  # on the cover's picture a day runs from 6:00 to 6:00, so nights stay whole
+QUIET_MARK = 2 * 24 * 60 * 60  # the contents mention a silence at least this long
 # A side message with no text and no media in the export. Almost always a photo, sticker,
 # voice message or file from an export that didn't record media at all.
 NOT_IN_EXPORT = "media not in the export"
@@ -113,10 +117,19 @@ class Divider:
 
 
 @dataclass
+class Figure:
+    value: str
+    label: str
+    share: float | None = None  # your part of the messages, in percent: drawn as a bar
+
+
+@dataclass
 class ChapterLink:
     number: int
     href: str
     title: str
+    detail: str  # when it starts and how big it is
+    silence: str  # how long the chat was quiet between the two chapters
 
 
 @dataclass
@@ -125,7 +138,8 @@ class ChapterPage:
     title: str
     subtitle: str
     silence: str
-    figures: list[tuple[str, str]]
+    day: str  # a short date for the bar at the top
+    figures: list[Figure]
     extras: str | None  # media and word counts, in a quieter line under the figures
     compact: str | None
     recap: list[Line]
@@ -144,18 +158,43 @@ class TocEntry:
     length: str
     bar: float
     recap: bool
+    title: str  # the full date and time
+    share: float | None  # your part of the messages, in percent
+    quiet: str | None  # a long silence before it
+    start: int  # minutes on the cover's picture, from its first day
+    end: int
 
 
 @dataclass
 class TocMonth:
     name: str
+    id: str
     chapters: list[TocEntry] = field(default_factory=list)
+    messages: int = 0
 
 
 @dataclass
 class TocYear:
     year: int
     months: list[TocMonth] = field(default_factory=list)
+
+
+@dataclass
+class Tick:
+    left: float  # percent
+    text: str
+    rest: str = ""  # left out on a phone: "J" + "an"
+
+
+@dataclass
+class Band:
+    """One strip of the cover's picture: a column for each day, a row for each hour."""
+
+    name: str
+    day: int  # its first day, counted from the first day of the picture
+    days: int
+    levels: list[str]  # SVG paths of the hours with messages, from quiet to busy
+    ticks: list[Tick]
 
 
 @dataclass
@@ -199,6 +238,7 @@ class BookWriter:
         self.by_id = {m.id: m for c in story.chapters for m in c.messages}
         self.side_labels = self._side_labels()
         self.width = max(4, len(str(len(story.chapters))))
+        self.first_day = self._first_day()
         self.linked: set[Path] = set()  # media files this build uses
         self.prints: list[Path] = []  # the print volumes written
         self.env = Environment(
@@ -219,9 +259,9 @@ class BookWriter:
         for i, chapter in enumerate(chapters):
             view = self.chapter_page(chapter)
             if i > 0:
-                view.prev = self._link(chapters[i - 1], "")
+                view.prev = self._link(chapters[i - 1], chapters[i - 1], chapter)
             if i + 1 < total:
-                view.next = self._link(chapters[i + 1], "")
+                view.next = self._link(chapters[i + 1], chapter, chapters[i + 1])
             html = page.render(ch=view, book=info, root="../")
             (self.out / "chapters" / self._file(chapter)).write_text(html, encoding="utf-8")
         volumes = self._volumes()
@@ -307,6 +347,7 @@ class BookWriter:
             title=long_date(start),
             subtitle=span,
             silence=silence,
+            day=short_date(start, year=True),
             figures=figures,
             extras=self._extras(chapter),
             compact=compact,
@@ -315,24 +356,24 @@ class BookWriter:
             items=self._items(chapter),
         )
 
-    def _figures(self, chapter: Chapter) -> list[tuple[str, str]]:
-        """The chapter's opening figures: (value, label) pairs."""
+    def _figures(self, chapter: Chapter) -> list[Figure]:
         s = chapter.stats
         figs = [
-            (f"{s.messages:,}", "message" if s.messages == 1 else "messages"),
-            (f"{s.from_you:,} · {s.from_them:,}", f"{self.you} · {self.them}"),
+            Figure(f"{s.messages:,}", "message" if s.messages == 1 else "messages"),
+            Figure(f"{s.from_you:,} · {s.from_them:,}", f"{self.you} · {self.them}",
+                   _share(s.from_you, s.from_them)),
         ]
         if s.calls:
-            figs.append((dur(s.call_seconds), f"on the phone · {plural(s.calls, 'call')}"))
+            figs.append(Figure(dur(s.call_seconds), f"on the phone · {plural(s.calls, 'call')}"))
         if s.side_messages:
-            figs.append((f"{s.side_messages:,}",
+            figs.append(Figure(f"{s.side_messages:,}",
                          f"side messages · {plural(s.side_chats, 'chat')}"))
         if s.longest_reply_them:
-            figs.append((dur(s.longest_reply_them), f"{_possessive(self.them)} slowest reply"))
+            figs.append(Figure(dur(s.longest_reply_them), f"{_possessive(self.them)} slowest reply"))
         if s.longest_reply_you:
-            figs.append((dur(s.longest_reply_you), f"{_possessive(self.you)} slowest reply"))
+            figs.append(Figure(dur(s.longest_reply_you), f"{_possessive(self.you)} slowest reply"))
         if s.busiest_hour is not None and s.messages >= 10:
-            figs.append((f"{s.busiest_hour:02d}:00", "busiest hour"))
+            figs.append(Figure(f"{s.busiest_hour:02d}:00", "busiest hour"))
         return figs
 
     def _extras(self, chapter: Chapter) -> str | None:
@@ -475,19 +516,20 @@ class BookWriter:
         call_time = sum(s.call_seconds for s in stats)
         side_chats = {m.chat_id for c in chapters for m in c.side}
         days = {local(m.ts, self.zone).date() for c in chapters for m in c.messages}
+        yours, theirs = sum(s.from_you for s in stats), sum(s.from_them for s in stats)
         figures = [
-            (f"{len(chapters):,}", "chapters"),
-            (f"{sum(s.messages for s in stats):,}", "messages"),
-            (f"{sum(s.from_you for s in stats):,} · {sum(s.from_them for s in stats):,}",
-             f"{self.you} · {self.them}"),
-            (f"{len(days):,}", "days"),
-            (f"{sum(s.words for s in stats):,}", "words"),
+            Figure(f"{len(chapters):,}", "chapters"),
+            Figure(f"{sum(s.messages for s in stats):,}", "messages"),
+            Figure(f"{yours:,} · {theirs:,}", f"{self.you} · {self.them}", _share(yours, theirs)),
+            Figure(f"{len(days):,}", "days"),
+            Figure(f"{sum(s.words for s in stats):,}", "words"),
         ]
         if calls:
-            figures.append((dur(call_time), f"on the phone · {plural(calls, 'call')}"))
+            figures.append(Figure(dur(call_time), f"on the phone · {plural(calls, 'call')}"))
         side_total = sum(s.side_messages for s in stats)
         if side_total:
-            figures.append((f"{side_total:,}", f"side messages · {plural(len(side_chats), 'chat')}"))
+            figures.append(Figure(f"{side_total:,}",
+                                  f"side messages · {plural(len(side_chats), 'chat')}"))
         return {
             "title": self.title,
             "span": self._span(stats[0].start, stats[-1].end),
@@ -496,6 +538,10 @@ class BookWriter:
             "years": self._toc(chapters),
             "you": self.you,
             "them": self.them,
+            "first": f"chapters/{self._file(chapters[0])}",
+            "bands": self._bands(),
+            # Room for the names beside the messages, in rem. A longer name is cut short.
+            "names": round(min(7.5, max(3, .56 * max(len(self.you), len(self.them)) + .6)), 1),
         }
 
     def _span(self, start: int, end: int) -> str:
@@ -515,7 +561,9 @@ class BookWriter:
             months = years[-1].months
             name = MONTHS[d.month - 1]
             if not months or months[-1].name != name:
-                months.append(TocMonth(name))
+                months.append(TocMonth(name, f"m{d.year}-{d.month:02d}"))
+            months[-1].messages += c.stats.messages
+            quiet = c.stats.start - self.story.chapters[c.number - 2].stats.end if c.number > 1 else 0
             months[-1].chapters.append(TocEntry(
                 number=c.number,
                 href=f"chapters/{self._file(c)}",
@@ -524,8 +572,56 @@ class BookWriter:
                 length=dur(c.stats.length) if c.stats.length >= 60 else "",
                 bar=round(100 * c.stats.messages / biggest, 1),
                 recap=bool(c.recap),
+                title=f"{short_date(d, year=True)}, {d:%H:%M}",
+                share=_share(c.stats.from_you, c.stats.from_them),
+                quiet=dur(quiet) if quiet >= QUIET_MARK else None,
+                start=self._minutes(c.stats.start),
+                end=self._minutes(c.stats.end),
             ))
         return years
+
+    # ── The cover's picture: every hour with messages, day by day ──
+
+    def _picture_time(self, ts: int) -> datetime:
+        """Local time, moved back so that a day starts at DAY_STARTS."""
+        return local(ts, self.zone).replace(tzinfo=None) - timedelta(hours=DAY_STARTS)
+
+    def _first_day(self) -> date:
+        """A story of up to a year is one strip. A longer one gets a strip per calendar year."""
+        first = self._picture_time(self.story.chapters[0].stats.start).date()
+        last = self._picture_time(self.story.chapters[-1].stats.end).date()
+        return first if (last - first).days <= 366 else date(first.year, 1, 1)
+
+    def _minutes(self, ts: int) -> int:
+        since = self._picture_time(ts) - datetime.combine(self.first_day, datetime.min.time())
+        return int(since.total_seconds() // 60)
+
+    def _bands(self) -> list[Band]:
+        hours: Counter[tuple[int, int]] = Counter()
+        for c in self.story.chapters:
+            for m in c.messages:
+                day, minute = divmod(self._minutes(m.ts), 24 * 60)
+                hours[day, minute // 60] += 1
+        # Four levels, split by how busy this chat's own hours are.
+        counts = sorted(hours.values())
+        cuts = [counts[int(len(counts) * q)] for q in (.4, .7, .9)]
+
+        first = self.first_day
+        last = first + timedelta(days=max(day for day, _ in hours))
+        if (last - first).days <= 366:
+            spans = [(first, last)]
+        else:
+            spans = [(date(y, 1, 1), date(y, 12, 31)) for y in range(first.year, last.year + 1)]
+        bands = []
+        for start, end in spans:
+            offset, days = (start - first).days, (end - start).days + 1
+            levels = [""] * 4
+            for (day, hour), n in sorted(hours.items()):
+                if offset <= day < offset + days:
+                    levels[sum(n > cut for cut in cuts)] += f"M{day - offset}.5 {hour}.1v.8"
+            name = str(start.year) if start.year == end.year else f"{start.year}–{end.year}"
+            bands.append(Band(name, offset, days, levels, _ticks(start, days)))
+        return bands
 
     # ── Print volumes ──
 
@@ -576,10 +672,14 @@ class BookWriter:
         # A chapter starts on a new page, half empty on average. A tiny one follows on.
         return pages if ch.compact else pages + .5
 
-    def _link(self, chapter: Chapter, prefix: str) -> ChapterLink:
-        start = local(chapter.stats.start, self.zone)
-        return ChapterLink(chapter.number, prefix + self._file(chapter),
-                           f"{short_date(start, year=True)}, {start:%H:%M}")
+    def _link(self, chapter: Chapter, before: Chapter, after: Chapter) -> ChapterLink:
+        """A link to a neighbouring chapter, with the silence between ``before`` and ``after``."""
+        s = chapter.stats
+        start = local(s.start, self.zone)
+        size = plural(s.messages, "message") if s.messages else plural(s.calls, "call")
+        return ChapterLink(chapter.number, self._file(chapter), long_date(start),
+                           f"{start:%H:%M} · {size}",
+                           dur(after.stats.start - before.stats.end))
 
     def _file(self, chapter: Chapter) -> str:
         return f"{chapter.number:0{self.width}d}.html"
@@ -705,6 +805,25 @@ def _service_text(m: Message) -> str:
     if m.action == "phone_call":
         return f"📞 Call · {dur(m.call_duration)}" if m.call_duration else "📞 Missed call"
     return SERVICE_TEXT.get(m.action or "", (m.action or "event").replace("_", " "))
+
+
+def _share(yours: int, theirs: int) -> float | None:
+    return round(100 * yours / (yours + theirs), 1) if yours + theirs else None
+
+
+def _ticks(start: date, days: int) -> list[Tick]:
+    """Dates under a strip of the cover's picture: some days for a short one, else the months."""
+    if days <= 62:
+        return [Tick(round(100 * d / days, 2), f"{day.day} {MONTHS[day.month - 1][:3]}")
+                for d in range(0, days, math.ceil(days / 7))
+                for day in [start + timedelta(days=d)]]
+    ticks = []
+    for d in range(days):
+        day = start + timedelta(days=d)
+        if day.day == 1:
+            name = MONTHS[day.month - 1]
+            ticks.append(Tick(round(100 * d / days, 2), name[0], name[1:3]))
+    return ticks
 
 
 def _possessive(name: str) -> str:

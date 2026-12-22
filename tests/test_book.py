@@ -138,8 +138,13 @@ def test_navigation(book):
     ch1, ch4 = page(book, 1), page(book, 4)
     assert '<link rel="next" href="0002.html">' in ch1 and 'rel="prev"' not in ch1
     assert '<link rel="prev" href="0003.html">' in ch4 and "The end" in ch4
+    # The next chapter is one click away from the bar at the top and from the foot of the page.
+    bar, foot = ch1[:ch1.index("<main")], ch1[ch1.index("</main>"):]
+    assert '<a class="arrow" rel="next" href="0002.html"' in bar
+    assert '<a class="next" rel="next" href="0002.html">' in foot
+    assert "Then 7 h 10 min of silence" in foot
     index = (book / "index.html").read_text(encoding="utf-8")
-    assert index.count('<li id="ch') == 4
+    assert index.count('<li id="ch') == 4 and "4 d 10 h of silence" in index
     assert 'href="chapters/0002.html"' in index and 'title="Opens with a recap"' in index
 
 
@@ -184,6 +189,18 @@ def write(tmp_path: Path, main_msgs: list[Message], side: list[Message] = ()) ->
     (tmp_path / "export").mkdir(exist_ok=True)
     write_book(story, settings, tmp_path / "out")
     return tmp_path / "out"
+
+
+def test_the_covers_picture_keeps_a_night_with_the_day_before_it(book, tmp_path):
+    index = (book / "index.html").read_text(encoding="utf-8")
+    assert 'viewBox="0 0 7 24"' in index  # a week, in one strip
+    # Chapter 1 runs from 09:00 to 04:00: one column, as a day starts at 06:00.
+    assert 'data-start="180" data-end="1320"' in index
+
+    year = 365 * 24 * H
+    out = write(tmp_path, [msg(0, 1), msg(2 * year, 2)])  # more than a year: a strip for each
+    index = (out / "index.html").read_text(encoding="utf-8")
+    assert re.findall(r'class="band-name">(\d+)<', index) == ["1969", "1970", "1971"]
 
 
 def test_message_text_is_escaped(tmp_path):
