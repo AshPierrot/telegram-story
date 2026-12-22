@@ -3,8 +3,19 @@
 {% block body %}
 <main class="page cover-page">
 {{ cover(book) }}
-<p class="whole-book"><a href="print.html">The whole book on one page</a>, to print or save as a PDF</p>
-{{ contents(book) }}
+{% if volumes|length == 1 %}
+<p class="whole-book"><a href="{{ volumes[0].file }}">The whole book on one page</a>, to print or save as a PDF</p>
+{% else %}
+<div class="whole-book">
+<p>To print or save as a PDF, the book comes in {{ volumes|length }} volumes:</p>
+<ol class="volumes">
+{% for v in volumes %}
+<li><a href="{{ v.file }}">Volume {{ v.number }}</a> · {{ v.span }} · chapters {{ v.chapters[0].number }}–{{ v.chapters[-1].number }} · about {{ v.pages }} pages</li>
+{% endfor %}
+</ol>
+</div>
+{% endif %}
+{{ contents(book.years) }}
 <footer class="colophon">Made with Telegram Story on your own computer. Set in Literata.</footer>
 </main>
 {% endblock %}

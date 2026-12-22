@@ -461,6 +461,8 @@ body.no-side .side { display: none; }
 }
 .whole-book a { color: var(--accent); text-decoration: none; }
 .whole-book a:hover { text-decoration: underline; }
+.whole-book p { margin: 0; }
+.volumes { margin: .5rem 0 0; padding-left: 1.4rem; line-height: 1.8; }
 .colophon {
   margin-top: 5rem;
   font-family: var(--sans);

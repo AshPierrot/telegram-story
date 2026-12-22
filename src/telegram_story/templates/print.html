@@ -1,16 +1,22 @@
 {% extends "base.html" %}
 {% from "macros.html" import chapter_body, cover, contents with context %}
-{% block title %}{{ book.title }} · the whole book{% endblock %}
+{% set several = vol.total > 1 %}
+{% block title %}{{ book.title }} · {% if several %}volume {{ vol.number }} of {{ vol.total }}{% else %}the whole book{% endif %}{% endblock %}
+{% block head %}
+{% if vol.prev %}<link rel="prev" href="{{ vol.prev }}">{% endif %}
+{% if vol.next %}<link rel="next" href="{{ vol.next }}">{% endif %}
+{% endblock %}
 {% block body %}
 <nav class="nav">
 <a href="index.html">← Contents</a>
-<span class="where">The whole book. To save it as a PDF, print this page. In Firefox or Safari, untick "Headers and footers".</span>
+<span class="where">{% if several %}Volume {{ vol.number }} of {{ vol.total }}{% else %}The whole book{% endif %}. To save it as a PDF, print this page. In Firefox or Safari, untick "Headers and footers".</span>
+{% if vol.next %}<a href="{{ vol.next }}">Volume {{ vol.number + 1 }} →</a>{% endif %}
 <button type="button" class="toggle" data-toggle-side>Hide side chats</button>
 </nav>
 <main class="page whole">
 <div class="front">
-{{ cover(book) }}
-{{ contents(book, whole=true) }}
+{{ cover(book, vol) }}
+{{ contents(vol.years, whole=true) }}
 </div>
 {% for ch in chapters %}
 <article class="chapter{% if ch.compact %} small{% endif %}" id="chapter-{{ ch.number }}">

@@ -1,7 +1,8 @@
 """Write a Story as a local website styled like a book.
 
 The output folder holds ``index.html`` (cover and contents), one page per chapter in
-``chapters/``, the stylesheet, script and fonts in ``assets/``, and the main chat's media in
+``chapters/``, the book for printing in ``print.html`` (or ``print-01.html``, ``print-02.html``…
+when it's long), the stylesheet, script and fonts in ``assets/``, and the main chat's media in
 ``media/``. Media files are hard-linked from the export when possible (no extra disk space),
 otherwise copied. Nothing in the book loads anything from the internet: a Content Security
 Policy in every page blocks it.
@@ -11,8 +12,10 @@ All layout decisions are made here, in plain Python. The templates only display 
 
 from __future__ import annotations
 
+import math
 import os
 import shutil
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from importlib.resources import files
 from pathlib import Path
@@ -26,6 +29,7 @@ from .settings import Settings, SettingsError
 from .story import Chapter, Story
 
 FOLD_AFTER = 6  # a "meanwhile" with more side messages than this folds up
+PRINT_PAGES = 300  # a book longer than this many A5 pages prints in volumes of about this size
 GAP_MARK = 60 * 60  # a pause this long inside a chapter gets a "… later" line
 REGROUP = 10 * 60  # repeat the speaker's name after a pause this long
 SIDE_COLORS = 8
@@ -154,15 +158,32 @@ class TocYear:
     months: list[TocMonth] = field(default_factory=list)
 
 
+@dataclass
+class Volume:
+    """One part of the book for printing: whole chapters, about PRINT_PAGES pages."""
+
+    number: int  # from 1
+    total: int
+    file: str
+    chapters: list[Chapter]
+    span: str  # the dates it covers
+    pages: int  # estimated
+    years: list[TocYear]  # its contents
+    prev: str | None = None
+    next: str | None = None
+
+
 # ── Writing ──────────────────────────────────────────────────────────────────────────────
 
 
 MARKER = ".telegram-story-book"  # marks a folder this tool writes and may clean up
 
 
-def write_book(story: Story, settings: Settings, out_dir: Path | None = None) -> Path:
-    """Write the book and return the path of its index.html."""
-    return BookWriter(story, settings, out_dir or settings.book_dir).write()
+def write_book(story: Story, settings: Settings,
+               out_dir: Path | None = None) -> tuple[Path, list[Path]]:
+    """Write the book. Returns its index.html and the pages to print, one per volume."""
+    writer = BookWriter(story, settings, out_dir or settings.book_dir)
+    return writer.write(), writer.prints
 
 
 class BookWriter:
@@ -179,6 +200,7 @@ class BookWriter:
         self.side_labels = self._side_labels()
         self.width = max(4, len(str(len(story.chapters))))
         self.linked: set[Path] = set()  # media files this build uses
+        self.prints: list[Path] = []  # the print volumes written
         self.env = Environment(
             loader=PackageLoader("telegram_story", "templates"),
             autoescape=select_autoescape(default=True),
@@ -202,17 +224,21 @@ class BookWriter:
                 view.next = self._link(chapters[i + 1], "")
             html = page.render(ch=view, book=info, root="../")
             (self.out / "chapters" / self._file(chapter)).write_text(html, encoding="utf-8")
+        volumes = self._volumes()
         index = self.out / "index.html"
         index.write_text(
-            self.env.get_template("index.html").render(book=info, root=""),
+            self.env.get_template("index.html").render(book=info, root="", volumes=volumes),
             encoding="utf-8",
         )
-        # The whole book on one page, for printing and saving as a PDF. It's streamed to disk
-        # chapter by chapter, so a long book never sits in memory as one big string.
-        whole = self.env.get_template("print.html").stream(
-            book=info, root="", whole=True, chapters=(self.chapter_page(c) for c in chapters))
-        whole.dump(str(self.out / "print.html"), encoding="utf-8")
-        self._sweep({self._file(c) for c in chapters})
+        # The book for printing and saving as a PDF, in volumes. Each is streamed to disk
+        # chapter by chapter, so a long one never sits in memory as one big string.
+        for vol in volumes:
+            whole = self.env.get_template("print.html").stream(
+                book=info, vol=vol, root="", whole=True,
+                chapters=(self.chapter_page(c) for c in vol.chapters))
+            whole.dump(str(self.out / vol.file), encoding="utf-8")
+        self.prints = [self.out / v.file for v in volumes]
+        self._sweep({self._file(c) for c in chapters}, {v.file for v in volumes})
         return index
 
     def _claim_folder(self) -> None:
@@ -227,13 +253,16 @@ class BookWriter:
             "Written by telegram-story. Rebuilding the book replaces what is in this folder.\n",
             encoding="utf-8")
 
-    def _sweep(self, pages: set[str]) -> None:
-        """Remove chapter pages and media from an earlier build that this one didn't write.
+    def _sweep(self, pages: set[str], prints: set[str]) -> None:
+        """Remove pages and media from an earlier build that this one didn't write.
 
         They would still hold old messages, though nothing links to them any more.
         """
         for page in (self.out / "chapters").glob("*.html"):
             if page.name not in pages:
+                page.unlink()
+        for page in self.out.glob("print*.html"):
+            if page.name not in prints:
                 page.unlink()
         media = self.out / "media"
         if not media.is_dir():
@@ -442,30 +471,6 @@ class BookWriter:
         """Cover, overall figures and contents."""
         chapters = self.story.chapters
         stats = [c.stats for c in chapters]
-        first, last = local(stats[0].start, self.zone), local(stats[-1].end, self.zone)
-        if first.date() == last.date():
-            span = long_date(first)
-        else:
-            span = f"{short_date(first, year=True)} – {short_date(last, year=True)}"
-        biggest = max((c.stats.messages for c in chapters), default=0) or 1
-        years: list[TocYear] = []
-        for c in chapters:
-            d = local(c.stats.start, self.zone)
-            if not years or years[-1].year != d.year:
-                years.append(TocYear(d.year))
-            months = years[-1].months
-            name = MONTHS[d.month - 1]
-            if not months or months[-1].name != name:
-                months.append(TocMonth(name))
-            months[-1].chapters.append(TocEntry(
-                number=c.number,
-                href=f"chapters/{self._file(c)}",
-                when=f"{DAYS[d.weekday()]} {d.day}, {d:%H:%M}",
-                count=f"{c.stats.messages:,}",
-                length=dur(c.stats.length) if c.stats.length >= 60 else "",
-                bar=round(100 * c.stats.messages / biggest, 1),
-                recap=bool(c.recap),
-            ))
         calls = sum(s.calls for s in stats)
         call_time = sum(s.call_seconds for s in stats)
         side_chats = {m.chat_id for c in chapters for m in c.side}
@@ -485,13 +490,91 @@ class BookWriter:
             figures.append((f"{side_total:,}", f"side messages · {plural(len(side_chats), 'chat')}"))
         return {
             "title": self.title,
-            "span": span,
+            "span": self._span(stats[0].start, stats[-1].end),
             "total": len(chapters),
             "figures": figures,
-            "years": years,
+            "years": self._toc(chapters),
             "you": self.you,
             "them": self.them,
         }
+
+    def _span(self, start: int, end: int) -> str:
+        first, last = local(start, self.zone), local(end, self.zone)
+        if first.date() == last.date():
+            return long_date(first)
+        return f"{short_date(first, year=True)} – {short_date(last, year=True)}"
+
+    def _toc(self, chapters: Sequence[Chapter]) -> list[TocYear]:
+        """The contents, by year and month. Bars compare chapter sizes across the whole book."""
+        biggest = max((c.stats.messages for c in self.story.chapters), default=0) or 1
+        years: list[TocYear] = []
+        for c in chapters:
+            d = local(c.stats.start, self.zone)
+            if not years or years[-1].year != d.year:
+                years.append(TocYear(d.year))
+            months = years[-1].months
+            name = MONTHS[d.month - 1]
+            if not months or months[-1].name != name:
+                months.append(TocMonth(name))
+            months[-1].chapters.append(TocEntry(
+                number=c.number,
+                href=f"chapters/{self._file(c)}",
+                when=f"{DAYS[d.weekday()]} {d.day}, {d:%H:%M}",
+                count=f"{c.stats.messages:,}",
+                length=dur(c.stats.length) if c.stats.length >= 60 else "",
+                bar=round(100 * c.stats.messages / biggest, 1),
+                recap=bool(c.recap),
+            ))
+        return years
+
+    # ── Print volumes ──
+
+    def _volumes(self) -> list[Volume]:
+        """Split the book for printing into volumes of about PRINT_PAGES pages.
+
+        A browser lays out every page before it shows the print dialog, so one page holding
+        thousands of them never opens. Volumes are cut between chapters, and as even as that
+        allows. A chapter longer than a volume gets one of its own.
+        """
+        chapters = self.story.chapters
+        sizes = [self._print_pages(self.chapter_page(c)) for c in chapters]
+        total = sum(sizes)
+        count = max(1, min(len(chapters), math.ceil(total / PRINT_PAGES)))
+        groups: list[list[Chapter]] = [[]]
+        pages: list[float] = [0.0]
+        done = 0.0
+        for chapter, size in zip(chapters, sizes):
+            # Start the next volume when this chapter's middle passes the next even cut.
+            if groups[-1] and done + size / 2 > len(groups) * total / count:
+                groups.append([])
+                pages.append(0.0)
+            groups[-1].append(chapter)
+            pages[-1] += size
+            done += size
+        volumes = []
+        for n, (group, size) in enumerate(zip(groups, pages), 1):
+            toc = self._toc(group)
+            file = "print.html" if len(groups) == 1 else f"print-{n:02d}.html"
+            span = self._span(group[0].stats.start, group[-1].stats.end)
+            volumes.append(Volume(n, len(groups), file, group, span,
+                                  round(_front_pages(toc) + size), toc))
+        for a, b in zip(volumes, volumes[1:]):
+            a.next, b.prev = b.file, a.file
+        return volumes
+
+    def _print_pages(self, ch: ChapterPage) -> float:
+        """About how many A5 pages a chapter takes in print. An estimate from the print styles,
+        checked against the PDFs Chrome makes of fake books: close, not exact."""
+        rem = _PRINT_HEAD_SMALL if ch.compact else _PRINT_HEAD
+        if ch.recap:
+            rem += 4 + sum(_line_rem(line) for line in ch.recap) * .92
+        if ch.lead_in:
+            rem += _side_rem(ch.lead_in)
+        for item in ch.items:
+            rem += _PRINT_DIVIDER if isinstance(item, Divider) else _line_rem(item)
+        pages = rem * _PRINT_SLACK / _PRINT_PAGE
+        # A chapter starts on a new page, half empty on average. A tiny one follows on.
+        return pages if ch.compact else pages + .5
 
     def _link(self, chapter: Chapter, prefix: str) -> ChapterLink:
         start = local(chapter.stats.start, self.zone)
@@ -549,6 +632,73 @@ def _media_label(media: Media | None) -> str:
         "location": "📍 Location",
         "poll": "📊 Poll",
     }.get(media.kind, media.kind.replace("_", " ").capitalize())
+
+
+# Print sizes in rem, from book.css. An A5 page less its margins is 122 × 180 mm, and the
+# print text is 9.5pt, so a page holds about 53.7rem of height. Text wraps at about this many
+# characters (Cyrillic and Latin are close enough). The slack covers space left at the foot of
+# pages when a message or picture doesn't fit and moves to the next one.
+_PRINT_PAGE = 53.7
+_PRINT_SLACK = 1.03
+_CHARS_MAIN = 60
+_CHARS_SIDE = 80
+_PRINT_HEAD = 20.0  # chapter title and figures
+_PRINT_HEAD_SMALL = 11.0  # a tiny chapter's title and one-line summary
+_PRINT_DIVIDER = 4.4
+_TEXT_WIDTH = 32.0
+
+
+def _text_lines(text: str, per_line: int) -> int:
+    return sum(max(1, math.ceil(len(p) / per_line)) for p in text.split("\n")) if text else 0
+
+
+def _line_rem(line: Line) -> float:
+    """The printed height of one main-chat message, with its side note."""
+    rem = .5 + _text_lines(line.text, _CHARS_MAIN) * 1.62
+    if line.speaker:
+        rem += 2.3
+    if line.reply:
+        rem += 1.45
+    if line.forwarded:
+        rem += 1.45
+    if line.service:
+        rem += 1.26
+    if line.media:
+        rem += _media_rem(line.media)
+    if line.side:
+        rem += _side_rem(line.side)
+    return rem
+
+
+def _media_rem(m: MediaView) -> float:
+    def scaled(width: float, most: float) -> float:
+        return min(most, width * m.height / m.width) if m.width and m.height else most
+
+    if not m.src:
+        return 1.5  # a placeholder line
+    if m.kind == "photo":
+        return scaled(_TEXT_WIDTH, 16) + .8
+    if m.kind == "sticker":
+        return 4.1 if m.src.endswith((".webm", ".tgs")) else scaled(9, 9) + .4
+    if m.kind == "video_message":
+        return (8 if m.poster else 0) + 2.1
+    if m.kind == "video_file":
+        return (scaled(_TEXT_WIDTH, 16) if m.poster else 0) + 2.1
+    return 2.1  # sound, a GIF: a caption or placeholder in print
+
+
+def _front_pages(toc: list[TocYear]) -> int:
+    """The cover page, then the contents."""
+    rem = 2 + sum(4.5 + sum(2.5 + 1.95 * len(m.chapters) for m in y.months) for y in toc)
+    return 1 + math.ceil(rem / _PRINT_PAGE)
+
+
+def _side_rem(note: SideNote) -> float:
+    rem = .8
+    for run in note.runs:
+        rem += 1.6 + sum(_text_lines(f"00:00 {line.who}: {line.text} {line.media or ''}",
+                                     _CHARS_SIDE) * 1.1 for line in run.lines)
+    return rem
 
 
 def _service_text(m: Message) -> str:

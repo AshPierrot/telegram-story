@@ -92,23 +92,26 @@
 </div>
 {% endmacro %}
 
-{% macro cover(book) %}
+{# The book's cover. A print volume after the first gets a title page with its own dates. #}
+{% macro cover(book, vol=None) %}
 <header class="cover">
-<p class="kicker">A Telegram Story</p>
+<p class="kicker">A Telegram Story{% if vol and vol.total > 1 %} · Volume {{ vol.number }} of {{ vol.total }}{% endif %}</p>
 <h1>{{ book.title }}</h1>
-<p class="subtitle">{{ book.span }}</p>
+<p class="subtitle">{{ vol.span if vol else book.span }}</p>
+{% if not vol or vol.number == 1 %}
 <dl class="figures">
 {% for value, label in book.figures %}<div class="figure"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
 {% endfor %}
 </dl>
+{% endif %}
 </header>
 {% endmacro %}
 
-{# The contents. In the whole-book page its links lead to the chapters further down. #}
-{% macro contents(book, whole=false) %}
+{# The contents. In a print volume its links lead to the chapters further down. #}
+{% macro contents(years, whole=false) %}
 <section class="contents" aria-label="Contents">
 <h2>Contents</h2>
-{% for year in book.years %}
+{% for year in years %}
 <h3 class="year">{{ year.year }}</h3>
 {% for month in year.months %}
 <h4 class="month">{{ month.name }}</h4>
