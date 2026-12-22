@@ -45,7 +45,7 @@
 {% endmacro %}
 
 {% macro message(m) %}
-<div class="msg{% if m.mine %} mine{% endif %}{% if m.service %} service{% endif %}">
+<div class="msg{% if m.mine %} mine{% endif %}{% if m.service %} service{% endif %}{% if m.side %} has-side{% endif %}">
 {% if m.side %}{{ side_note(m.side) }}{% endif %}
 {% if m.speaker %}<p class="speaker">{{ m.speaker }}</p>{% endif %}
 <div class="body">
