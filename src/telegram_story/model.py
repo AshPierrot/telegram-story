@@ -30,7 +30,7 @@ class Message:
     chat_id: int
     id: int
     ts: int  # when it was sent, UTC unix time
-    sender: str | None  # peer id string as in the export, e.g. "user123"
+    sender: str | None  # peer id string, e.g. "user123", even where the export has a bare number
     sender_name: str | None  # None for deleted accounts
     text: str  # formatting flattened to plain text
     is_service: bool = False  # calls, pins, group changes...

@@ -150,6 +150,34 @@ def test_problems_and_unknown_fields_are_counted_not_fatal(tmp_path):
     assert reader.unknown_keys == {"brand_new_field": 1}
 
 
+def test_sender_as_a_bare_number_is_read_like_user_id(tmp_path):
+    # Telegram Desktop writes "user7". Older exports write the number alone.
+    msg = {"type": "message", "date_unixtime": "1472702400", "text": "x"}
+    path = write(tmp_path, {"name": "X", "type": "personal_chat", "id": 7, "messages": [
+        {**msg, "id": 1, "from_id": "user7"},
+        {**msg, "id": 2, "from_id": 7},
+        {**msg, "id": 3, "from_id": None},
+        {"id": 4, "type": "service", "date_unixtime": "1472702400", "actor_id": 9,
+         "action": "phone_call", "text": ""},
+    ]})
+    senders = [m.sender for m in ExportReader(path).items() if isinstance(m, Message)]
+    assert senders == ["user7", "user7", None, "user9"]
+
+
+def test_messages_with_nothing_to_show_are_counted_with_their_fields(tmp_path):
+    msg = {"type": "message", "date_unixtime": "1472702400", "from_id": "user7", "text": ""}
+    path = write(tmp_path, {"name": "X", "type": "personal_chat", "id": 7, "messages": [
+        {**msg, "id": 1, "text": "words"},
+        {**msg, "id": 2, "photo": "(File not included.)"},
+        {**msg, "id": 3, "media_type": "sticker", "sticker_emoji": "x"},
+        {**msg, "id": 4},
+    ]})
+    reader = ExportReader(path)
+    list(reader.items())
+    assert reader.blank_messages == 2
+    assert reader.blank_fields == {"media_type": 1, "sticker_emoji": 1, "(none)": 1}
+
+
 def test_reply_to_a_message_in_another_chat_is_not_kept(tmp_path):
     msg = {"type": "message", "date_unixtime": "1472702400", "from_id": "user7", "text": "x"}
     path = write(tmp_path, {"name": "X", "type": "personal_chat", "id": 7, "messages": [

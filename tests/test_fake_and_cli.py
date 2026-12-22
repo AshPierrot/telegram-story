@@ -38,6 +38,7 @@ def test_inspect_prints_counts_but_no_content(capsys):
     assert code == 0
     assert "32 of 32 match" in out
     assert "account info:      found" in out
+    assert "from you 36 · from them 48 · sender unclear 0" in out
     # Nothing that identifies a person or says what was written.
     secrets = ["Sam", "Fake", "Alex", "Jordan", "Taylor", "Robin", "Old Friends", "Weather",
                "Hey! Sorry", "good night", "Funny Pics", "+000", str(fake.ME.id),

@@ -29,6 +29,9 @@ FOLD_AFTER = 6  # a "meanwhile" with more side messages than this folds up
 GAP_MARK = 60 * 60  # a pause this long inside a chapter gets a "… later" line
 REGROUP = 10 * 60  # repeat the speaker's name after a pause this long
 SIDE_COLORS = 8
+# A side message with no text and no media in the export. Almost always a photo, sticker,
+# voice message or file from an export that didn't record media at all.
+NOT_IN_EXPORT = "media not in the export"
 SERVICE_TEXT = {
     "pin_message": "pinned a message",
     "take_screenshot": "took a screenshot",
@@ -366,12 +369,14 @@ class BookWriter:
         for s in msgs:
             label, color = self.side_labels[s.chat_id]
             mine = s.sender == self.story.owner
+            text = s.text if not s.is_service else _service_text(s)
+            media = _media_label(s.media) if s.media else None
             line = SideLine(
                 time=f"{local(s.ts, self.zone):%H:%M}",
                 mine=mine,
                 who=self.you if mine else label,
-                text=s.text if not s.is_service else _service_text(s),
-                media=_media_label(s.media) if s.media else None,
+                text=text,
+                media=media if media or text else NOT_IN_EXPORT,
             )
             if runs and runs[-1].chat_id == s.chat_id:
                 runs[-1].lines.append(line)

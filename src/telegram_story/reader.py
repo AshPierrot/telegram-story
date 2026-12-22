@@ -49,6 +49,10 @@ KNOWN_MESSAGE_KEYS = frozenset(
      "thumbnail_skip_reason", "game_title", "game_description", "game_link",
      "game_message_id", "invoice_information", "todo_list", "paid_stars_amount"}
 )
+# Fields every message has. The rest say what kind of message it is.
+_BASIC_KEYS = frozenset(
+    {"id", "type", "date", "date_unixtime", "from", "from_id", "text", "text_entities"}
+)
 
 
 class ExportFormatError(Exception):
@@ -67,6 +71,10 @@ class ExportReader:
         # Content-free counters filled while reading. Safe to print and share.
         self.problems: Counter[str] = Counter()
         self.unknown_keys: Counter[str] = Counter()
+        # Messages with no text and nothing this reader recognises as media, and the field
+        # names they do have: how a format we don't fully read yet shows up.
+        self.blank_messages = 0
+        self.blank_fields: Counter[str] = Counter()
         self.bytes_read = 0
         self._progress = progress and self.size > 20 * 1024 * 1024 and sys.stderr.isatty()
         self._last_tick = 0.0
@@ -187,23 +195,27 @@ class ExportReader:
             for key in d.keys() - KNOWN_MESSAGE_KEYS:
                 self.unknown_keys[key] += 1
 
-        sender = d.get("actor_id" if is_service else "from_id")
         sender_name = d.get("actor" if is_service else "from")
         action = d.get("action") if is_service else None
+        text = _flatten(d.get("text"))
+        media = None if is_service else _media(d)
+        if not is_service and not text and media is None:
+            self.blank_messages += 1
+            self.blank_fields.update(d.keys() - _BASIC_KEYS or ["(none)"])
         return Message(
             chat_id=chat_id,
             id=mid,
             ts=ts,
-            sender=sender if isinstance(sender, str) else None,
+            sender=_peer(d.get("actor_id" if is_service else "from_id")),
             sender_name=sender_name if isinstance(sender_name, str) and sender_name else None,
-            text=_flatten(d.get("text")),
+            text=text,
             is_service=is_service,
             action=action if isinstance(action, str) else None,
             call_duration=_int(d.get("duration_seconds")) if action == "phone_call" else None,
             edited_ts=_unix(d.get("edited_unixtime")),
             reply_to=_reply_to(d, chat_id),
             forwarded_from=_str(d.get("forwarded_from")),
-            media=None if is_service else _media(d),
+            media=media,
         )
 
 
@@ -326,6 +338,18 @@ def _unix(value: Any) -> int | None:
 
 def _int(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _peer(value: Any) -> str | None:
+    """Who sent a message, as Telegram Desktop writes it today: "user123".
+
+    Older exports write a user's ID as a bare number instead.
+    """
+    if isinstance(value, str) and value:
+        return value
+    if isinstance(value, int) and not isinstance(value, bool):
+        return f"user{value}"
+    return None
 
 
 def _reply_to(d: dict, chat_id: int) -> int | None:
