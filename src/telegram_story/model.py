@@ -31,7 +31,6 @@ class Message:
     id: int
     ts: int  # when it was sent, UTC unix time
     sender: str | None  # peer id string, e.g. "user123", even where the export has a bare number
-    sender_name: str | None  # None for deleted accounts
     text: str  # formatting flattened to plain text
     is_service: bool = False  # calls, pins, group changes...
     action: str | None = None  # for service messages, e.g. "phone_call"

@@ -79,7 +79,12 @@ reader for a whole side chat, any Telegram API access.
 - **Chapter stats:** time span, messages (you / them), side messages and side chats, longest wait
   for a reply, busiest hour, and so on. Small chapters get a one-line summary.
 - **Output:** a static local website styled like a book. `print.html` holds the whole book on
-  one page; the browser's "Save as PDF" turns it into an A5 book with numbered pages.
+  one page; the browser's "Save as PDF" turns it into an A5 book with numbered pages. A book
+  over about 300 pages prints in volumes instead (`print-01.html`, `print-02.html`…), cut
+  between chapters: a browser lays out every page before it shows the print dialog, and a
+  real book of thousands of pages never opened in Safari. `book.py` estimates the pages from the
+  print styles. The estimate was checked against Chrome's PDFs of fake books (within about
+  3%): recheck it after changing the print styles.
   Exported media (photos, stickers, voice and round video messages) is shown when present. A
   message whose file was skipped (`file_skip_reason`) gets a placeholder.
 - **Stack (tentative):** Python 3.12+, `uv`, `ijson`, `Jinja2`.
@@ -96,13 +101,13 @@ user then checks it on their real exports, with output that is safe to share.
    contents, one page per chapter with stats, recap, margin notes, day and pause dividers,
    media, dark mode and print styles.
 4. **Done: PDF.** `print.html`: cover, contents and every chapter on one page, with print
-   styles for A5 pages, page numbers and chapter breaks.
+   styles for A5 pages, page numbers and chapter breaks. Long books print in volumes.
 
-Next: the user runs it on their real exports, to confirm the 5-hour rule and the look. Then,
-if needed, a list of noisy side chats to skip.
+**Status: the MVP is done, checked on real exports, and frozen.** Change it only to fix a
+real bug, or when the user asks.
 
-Later, only when the user asks: naming deleted accounts by hand, reading a side chat in
-full, groups.
+Later, only when the user asks: a list of noisy side chats to skip, naming deleted accounts by
+hand, reading a side chat in full, groups.
 
 ## Repo layout
 
@@ -147,6 +152,7 @@ full, groups.
   `--settings fixtures/story.toml` writes the fake one to `fixtures/book/` (git-ignored).
 - To look at the fake book: serve `fixtures/book` with `python3 -m http.server` on
   127.0.0.1, then screenshot it with headless Chrome. For the PDF, use headless Chrome's
-  `--print-to-pdf` on `fixtures/book/print.html`. Never do this with a real book.
+  `--print-to-pdf` on `fixtures/book/print.html`. The fake book is one volume: to see volumes,
+  build a large book of made-up messages in a scratch folder. Never do this with a real book.
 - The user runs `inspect` and `outline` on real data, and their output is all they paste back. Keep them
   content-free: no names, IDs, message text or full paths. Tests enforce this.

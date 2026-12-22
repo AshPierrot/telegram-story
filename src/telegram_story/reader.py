@@ -195,7 +195,6 @@ class ExportReader:
             for key in d.keys() - KNOWN_MESSAGE_KEYS:
                 self.unknown_keys[key] += 1
 
-        sender_name = d.get("actor" if is_service else "from")
         action = d.get("action") if is_service else None
         text = _flatten(d.get("text"))
         media = None if is_service else _media(d)
@@ -207,7 +206,6 @@ class ExportReader:
             id=mid,
             ts=ts,
             sender=_peer(d.get("actor_id" if is_service else "from_id")),
-            sender_name=sender_name if isinstance(sender_name, str) and sender_name else None,
             text=text,
             is_service=is_service,
             action=action if isinstance(action, str) else None,

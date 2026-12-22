@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from telegram_story import book as book_module
 from telegram_story.book import FOLD_AFTER, write_book
 from telegram_story.cli import main
 from telegram_story.model import Chat, Media, Message
@@ -143,7 +144,8 @@ def test_navigation(book):
 
 
 def test_rebuilding_removes_what_the_last_build_left_behind(book, tmp_path):
-    stale = [book / "chapters" / "0005.html", book / "media" / "photos" / "old.jpg"]
+    stale = [book / "chapters" / "0005.html", book / "media" / "photos" / "old.jpg",
+             book / "print-02.html"]
     for path in stale:
         path.write_text("an older build", encoding="utf-8")
     settings = load_settings(FIXTURES / "story.toml")
@@ -170,7 +172,7 @@ def test_book_command(tmp_path, capsys):
 
 def msg(ts: int, id: int, sender: str = "user1", chat: int = 9, text: str = "x",
         media: Media | None = None) -> Message:
-    return Message(chat_id=chat, id=id, ts=ts, sender=sender, sender_name=None, text=text,
+    return Message(chat_id=chat, id=id, ts=ts, sender=sender, text=text,
                    media=media)
 
 
@@ -205,6 +207,26 @@ def test_side_message_with_nothing_in_the_export_says_so(tmp_path):
     out = write(tmp_path, [msg(0, 1), msg(600, 3)], [msg(60, 2, chat=2, text="")])
     html = (out / "chapters" / "0001.html").read_text(encoding="utf-8")
     assert '<span class="ph">media not in the export</span>' in html
+
+
+def test_a_long_book_prints_in_volumes(tmp_path, monkeypatch):
+    # Six chapters of about five pages each.
+    main = [msg(n * 6 * H + i * 60, n * 100 + i, text="word " * 40)
+            for n in range(6) for i in range(30)]
+    monkeypatch.setattr(book_module, "PRINT_PAGES", 10)
+    out = write(tmp_path, main)
+    files = sorted(p.name for p in out.glob("print*.html"))
+    assert files[0] == "print-01.html" and 3 <= len(files) <= 6
+    in_print = [re.findall(r'<article class="chapter[^"]*" id="chapter-(\d+)"',
+                           (out / f).read_text(encoding="utf-8")) for f in files]
+    assert [n for vol in in_print for n in vol] == ["1", "2", "3", "4", "5", "6"]
+    index = (out / "index.html").read_text(encoding="utf-8")
+    assert all(f'href="{f}"' in index for f in files)
+    assert f"Volume 2 of {len(files)}" in (out / files[1]).read_text(encoding="utf-8")
+
+    monkeypatch.setattr(book_module, "PRINT_PAGES", 300)  # short enough for one page again
+    out = write(tmp_path, main)
+    assert [p.name for p in out.glob("print*.html")] == ["print.html"]
 
 
 def test_media_outside_the_export_is_never_linked(tmp_path):

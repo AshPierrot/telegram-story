@@ -3,8 +3,8 @@
 Turn one Telegram chat into a book, with what was happening in your other chats at the same
 moments.
 
-> **Recommendation: When exporting from telegram it is better to use Telegram Desktop. Not Telegram app and not Telegram for Mac
-> Only Telegram Desktop version has valid documentantion and format that allows to correctly build side messages.
+> **Recommendation: When exporting from telegram it is better to use Telegram Desktop. Not Telegram app and not Telegram for Mac.**
+> Only Telegram Desktop version has valid documentation and format that allows to correctly build side messages.
 
 ## The idea
 
@@ -213,14 +213,20 @@ What's in it:
   exact UTC timestamps.
 - **Media.** The main chat's photos and stickers are shown, and its voice and round video
   messages can be played. Side chats come from the text-only export, so their media appears as
-  a short note, like "📷 Photo" or "🎤 Voice message, 0:42".
+  a short note, like "📷 Photo" or "🎤 Voice message, 0:42". An export from another Telegram
+  app doesn't record side-chat media at all: those messages read "media not in the export".
 - **Made for reading:** book typography, a contents page with every chapter, one page per
   chapter, a dark mode that follows your system, and the ← → keys to turn pages.
 
 ## 5. Save as PDF
 
-On the book's cover page, open **The whole book on one page** (`print.html` in the book
-folder). Print it (Ctrl+P, or ⌘P on a Mac) and choose **Save as PDF**.
+On the book's cover page, open the book for printing. Print it (Ctrl+P, or ⌘P on a Mac) and
+choose **Save as PDF**.
+
+A short book prints from one page, **The whole book on one page** (`print.html` in the book
+folder). A browser can't print thousands of pages at once, so a longer book comes in
+**volumes** of about 300 pages (`print-01.html`, `print-02.html`…), listed on the cover page
+with their dates. Print each volume to its own PDF.
 
 The PDF is book-sized (A5), with numbered pages. Every chapter starts on a new page, and very
 short ones follow straight on. The contents links jump to the chapters. Photos, stickers and
