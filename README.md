@@ -218,26 +218,6 @@ What's in it:
 - **Made for reading:** book typography, a contents page with every chapter, one page per
   chapter, a dark mode that follows your system, and the ← → keys to turn pages.
 
-## 5. Save as PDF
-
-On the book's cover page, open the book for printing. Print it (Ctrl+P, or ⌘P on a Mac) and
-choose **Save as PDF**.
-
-A short book prints from one page, **The whole book on one page** (`print.html` in the book
-folder). A browser can't print thousands of pages at once, so a longer book comes in
-**volumes** of about 300 pages (`print-01.html`, `print-02.html`…), listed on the cover page
-with their dates. Print each volume to its own PDF.
-
-The PDF is book-sized (A5), with numbered pages. Every chapter starts on a new page, and very
-short ones follow straight on. The contents links jump to the chapters. Photos, stickers and
-video previews are printed; voice and video messages appear as a short note. Side messages
-are included, under the message they followed. To leave them out, press "Hide side chats"
-before printing.
-
-Chrome and Edge give the best result. In Firefox or Safari, untick **Headers and footers** in
-the print dialog: otherwise they print the file's location on your computer (and these
-browsers leave out the book's page numbers).
-
 ## Limitations
 
 - **Only what Telegram still has.** Deleted messages, cleared chats and chats you left are gone.
@@ -250,18 +230,6 @@ browsers leave out the book's page numbers).
 ## Development
 
 Run the tests with `uv run pytest`. All development and tests use the fake data in `fixtures/`.
-
-If you open an issue or pull request, **never attach a real export**, a screenshot of real
-messages or a generated book. Use fake data.
-
-## Credits
-
-Idea and design by [Ash (@AshPierrot)](https://github.com/AshPierrot). Docs and code are written
-together with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding assistant.
-Claude works only on fake data and never sees real messages.
-
-The book is set in [Literata](https://github.com/googlefonts/literata) by TypeTogether, under
-the SIL Open Font License.
 
 ## License
 
